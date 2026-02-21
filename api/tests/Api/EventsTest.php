@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Api;
 
 use ApiPlatform\Symfony\Bundle\Test\ApiTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Depends;
 
 final class EventsTest extends ApiTestCase
 {
@@ -65,9 +67,7 @@ final class EventsTest extends ApiTestCase
         $this->assertResponseIsSuccessful();
     }
 
-    /**
-     * @dataProvider provideInvalidEventPayloads
-     */
+    #[DataProvider('provideInvalidEventPayloads')]
     public function testAdminCannotCreateEventWithSingleInvalidField(array $payload, string $expectedPropertyPath): void
     {
         $client = static::createClient();
@@ -209,9 +209,7 @@ final class EventsTest extends ApiTestCase
         ];
     }
 
-    /**
-     * @depends testAdminCanCreateEvent
-     */
+    #[Depends('testAdminCanCreateEvent')]
     public function testAdminCanReadCreatedEvent(array $context): array
     {
         $client = static::createClient();
@@ -232,9 +230,7 @@ final class EventsTest extends ApiTestCase
         return $context;
     }
 
-    /**
-     * @depends testAdminCanReadCreatedEvent
-     */
+    #[Depends('testAdminCanReadCreatedEvent')]
     public function testAdminCanUpdateCreatedEvent(array $context): array
     {
         $client = static::createClient();
@@ -283,9 +279,7 @@ final class EventsTest extends ApiTestCase
         return $context;
     }
 
-    /**
-     * @depends testAdminCanUpdateCreatedEvent
-     */
+    #[Depends('testAdminCanReadCreatedEvent')]
     public function testAdminCanDeleteUpdatedEvent(array $context): void
     {
         $client = static::createClient();
