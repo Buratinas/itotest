@@ -1,0 +1,14 @@
+framework:
+  secret: '%env(APP_SECRET)%'
+  http_method_override: false
+  handle_all_throwables: true
+  php_errors:
+    log: true
+  session: true
+  validation:
+    email_validation_mode: html5
+    not_compromised_password: true
+  serializer:
+    name_converter: serializer.name_converter.camel_case_to_snake_case
+  router:
+    utf8: true
