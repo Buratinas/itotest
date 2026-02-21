@@ -168,35 +168,3 @@ README sections to include:
 6. Implement CSV import command with upsert + summary.
 7. Add tests.
 8. Finalize README with updated setup/run instructions.
-
----
-
-## Task stubs (adjusted)
-
-:::task-stub{title="Align existing API Platform base and add JWT admin authentication"}
-Use existing `api/` app and docker-compose baseline.
-Install/configure lexik/jwt-authentication-bundle and in-memory admin provider.
-Secure Event admin endpoints with JWT and document login/token flow in README.
-:::
-
-:::task-stub{title="Implement Event + Registration entities and migrations on existing Doctrine setup"}
-Add required fields, constraints, timestamps, and `externalKey` unique upsert key.
-Generate migrations for schema changes and indexes.
-Preserve shared validation/error conventions already used in project.
-:::
-
-:::task-stub{title="Deliver admin CRUD API and public Twig registration pages"}
-Expose Event CRUD via API Platform with pagination and admin-only access.
-Build public event list/detail pages and CSRF-protected registration form.
-Apply transaction + pessimistic lock capacity check to prevent overbooking.
-:::
-
-:::task-stub{title="Add resilient CSV import command with row-level error handling"}
-Create `app:import:events <path>` command with header + data validation.
-Upsert events by `external_key`, continue on row errors, and print import summary.
-:::
-
-:::task-stub{title="Add tests and update README for extension-oriented setup"}
-Add at least one functional/unit test (prefer API auth + capacity case coverage).
-Update README to reflect that Docker/Doctrine base exists and list only incremental setup/run steps.
-:::
