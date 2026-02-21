@@ -42,6 +42,12 @@ It means that you can:
 
 [Read the official "Getting Started" guide](https://api-platform.com/docs/distribution/).
 
+## Setup Requirements
+
+- PHP **8.4+** is required for the API (`api/composer.json` sets `"php": ">=8.4"`).
+- Docker-based API services should use the current FrankenPHP runtime image (`dunglas/frankenphp:1-php8.4` in `api/Dockerfile`), not older generic PHP 8.3 guidance.
+- Compatibility note: Symfony and API Platform package constraints in `api/composer.json` are pinned to versions compatible with PHP 8.4 (for example Symfony `7.2.*` and API Platform `^4.1.0`).
+
 ## Credits
 
 Created by [Kévin Dunglas](https://dunglas.fr). Commercial support is available at [Les-Tilleuls.coop](https://les-tilleuls.coop).
