@@ -8,6 +8,8 @@ use ApiPlatform\Symfony\Bundle\Test\ApiTestCase;
 
 final class EventsTest extends ApiTestCase
 {
+    protected static bool|null $alwaysBootKernel = true;
+
     public function testEventsEndpointRequiresAuthentication(): void
     {
         static::createClient()->request('GET', '/api/events');
