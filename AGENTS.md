@@ -276,10 +276,10 @@ Do NOT:
 * Over-test framework behavior
 * Create heavy kernel tests without reason
 
-Run tests:
+Run tests from the `api/` directory:
 
 ```bash
-docker compose exec php php bin/phpunit
+php bin/phpunit
 ```
 
 ---
@@ -298,13 +298,13 @@ Before generating code, agents must internally evaluate:
 
 ## 15. Environment Execution
 
-All commands must run via Docker:
+Run commands directly on the host from the `api/` directory unless a command explicitly requires another location.
 
 ```bash
-docker compose exec php <command>
+<command>
 ```
 
-Host execution is forbidden.
+Docker is optional and should not be required for routine development commands.
 
 ---
 
