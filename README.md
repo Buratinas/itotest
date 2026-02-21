@@ -34,6 +34,35 @@ docker compose exec php sh -lc 'cd /app && php bin/console lexik:jwt:generate-ke
 
 If your setup uses a passphrase, provide it through environment configuration before generating keys.
 
+## API Authentication and Route Access (`api/`)
+
+Security is wired for JWT login and admin-only API access with this routing layout:
+
+- `POST /api/login_check` is public and returns a JWT.
+- `^/api/admin` requires `ROLE_ADMIN`.
+- All API Platform CRUD routes under `/api` require `ROLE_ADMIN`.
+- Public web routes such as `/` and `/docs` remain outside `^/api` and stay accessible.
+
+In-memory admin credentials used by this setup:
+
+- Username: `admin`
+- Password: `admin-change-me`
+
+Get a token:
+
+```bash
+curl -X POST https://localhost/api/login_check \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"admin-change-me"}'
+```
+
+Use the token against protected API routes (including API Platform CRUD endpoints):
+
+```bash
+curl https://localhost/api/greetings \
+  -H "Authorization: Bearer <token>"
+```
+
 ## Migrations (`api/`)
 
 Create a migration:
