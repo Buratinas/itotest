@@ -98,8 +98,23 @@ Use a path visible from inside the container (for example under `/app`).
 
 ## Tests (`api/`)
 
+Test DB setup (clean + deterministic):
+
+```bash
+docker compose exec php bin/console doctrine:database:create --env=test --if-not-exists
+docker compose exec php bin/console doctrine:database:drop --env=test --force --if-exists
+docker compose exec php bin/console doctrine:database:create --env=test --if-not-exists
+docker compose exec php bin/console doctrine:migrations:migrate --env=test --no-interaction
+```
+
 Run PHPUnit:
 
 ```bash
-docker compose exec php sh -lc 'cd /app && php bin/phpunit'
+docker compose exec php bin/phpunit
+```
+
+Run PHPUnit with coverage (requires Xdebug enabled in the container):
+
+```bash
+docker compose exec -e XDEBUG_MODE=coverage php bin/phpunit --coverage-text
 ```
