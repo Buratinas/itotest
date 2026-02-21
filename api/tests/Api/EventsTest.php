@@ -65,7 +65,7 @@ final class EventsTest extends ApiTestCase
         $this->assertResponseIsSuccessful();
     }
 
-    public function testAdminCanCreateReadUpdateAndDeleteEvent(): void
+    public function testAdminCanCreateEvent(): array
     {
         $client = static::createClient();
 
@@ -109,27 +109,64 @@ final class EventsTest extends ApiTestCase
         $eventId = $createdEvent['id'];
         self::assertIsInt($eventId);
 
-        $readResponse = $client->request('GET', sprintf('/api/events/%d', $eventId), [
+        return [
+            'authorizationHeader' => $authorizationHeader,
+            'eventId' => $eventId,
+            'createPayload' => $createPayload,
+        ];
+    }
+
+    /**
+     * @depends testAdminCanCreateEvent
+     */
+    public function testAdminCanReadCreatedEvent(array $context): array
+    {
+        $client = static::createClient();
+
+        $readResponse = $client->request('GET', sprintf('/api/events/%d', $context['eventId']), [
             'headers' => [
-                'Authorization' => $authorizationHeader,
+                'Authorization' => $context['authorizationHeader'],
             ],
         ]);
 
         $this->assertResponseIsSuccessful();
         $eventAfterCreate = $readResponse->toArray();
-        self::assertSame($createPayload['name'], $eventAfterCreate['name']);
-        self::assertSame($createPayload['date'], $eventAfterCreate['date']);
-        self::assertSame($createPayload['location'], $eventAfterCreate['location']);
-        self::assertSame($createPayload['capacity'], $eventAfterCreate['capacity']);
+        self::assertSame($context['createPayload']['name'], $eventAfterCreate['name']);
+        self::assertSame($context['createPayload']['date'], $eventAfterCreate['date']);
+        self::assertSame($context['createPayload']['location'], $eventAfterCreate['location']);
+        self::assertSame($context['createPayload']['capacity'], $eventAfterCreate['capacity']);
+
+        return $context;
+    }
+
+    /**
+     * @depends testAdminCanReadCreatedEvent
+     */
+    public function testAdminCanUpdateCreatedEvent(array $context): array
+    {
+        $client = static::createClient();
+
+        $readResponse = $client->request('GET', sprintf('/api/events/%d', $context['eventId']), [
+            'headers' => [
+                'Authorization' => $context['authorizationHeader'],
+            ],
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $eventAfterCreate = $readResponse->toArray();
+        self::assertSame($context['createPayload']['name'], $eventAfterCreate['name']);
+        self::assertSame($context['createPayload']['date'], $eventAfterCreate['date']);
+        self::assertSame($context['createPayload']['location'], $eventAfterCreate['location']);
+        self::assertSame($context['createPayload']['capacity'], $eventAfterCreate['capacity']);
 
         $updatePayload = [
             'name' => 'Symfony Global Summit',
             'capacity' => 320,
         ];
 
-        $client->request('PATCH', sprintf('/api/events/%d', $eventId), [
+        $client->request('PATCH', sprintf('/api/events/%d', $context['eventId']), [
             'headers' => [
-                'Authorization' => $authorizationHeader,
+                'Authorization' => $context['authorizationHeader'],
                 'Content-Type' => 'application/merge-patch+json',
             ],
             'json' => $updatePayload,
@@ -137,9 +174,9 @@ final class EventsTest extends ApiTestCase
 
         $this->assertResponseIsSuccessful();
 
-        $updatedReadResponse = $client->request('GET', sprintf('/api/events/%d', $eventId), [
+        $updatedReadResponse = $client->request('GET', sprintf('/api/events/%d', $context['eventId']), [
             'headers' => [
-                'Authorization' => $authorizationHeader,
+                'Authorization' => $context['authorizationHeader'],
             ],
         ]);
 
@@ -147,20 +184,30 @@ final class EventsTest extends ApiTestCase
         $eventAfterUpdate = $updatedReadResponse->toArray();
         self::assertSame($updatePayload['name'], $eventAfterUpdate['name']);
         self::assertSame($updatePayload['capacity'], $eventAfterUpdate['capacity']);
-        self::assertSame($createPayload['date'], $eventAfterUpdate['date']);
-        self::assertSame($createPayload['location'], $eventAfterUpdate['location']);
+        self::assertSame($context['createPayload']['date'], $eventAfterUpdate['date']);
+        self::assertSame($context['createPayload']['location'], $eventAfterUpdate['location']);
 
-        $client->request('DELETE', sprintf('/api/events/%d', $eventId), [
+        return $context;
+    }
+
+    /**
+     * @depends testAdminCanUpdateCreatedEvent
+     */
+    public function testAdminCanDeleteUpdatedEvent(array $context): void
+    {
+        $client = static::createClient();
+
+        $client->request('DELETE', sprintf('/api/events/%d', $context['eventId']), [
             'headers' => [
-                'Authorization' => $authorizationHeader,
+                'Authorization' => $context['authorizationHeader'],
             ],
         ]);
 
         $this->assertResponseStatusCodeSame(204);
 
-        $client->request('GET', sprintf('/api/events/%d', $eventId), [
+        $client->request('GET', sprintf('/api/events/%d', $context['eventId']), [
             'headers' => [
-                'Authorization' => $authorizationHeader,
+                'Authorization' => $context['authorizationHeader'],
             ],
         ]);
 
