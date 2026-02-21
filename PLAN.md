@@ -146,9 +146,12 @@ Behavior:
 
 ## 8) Testing Plan
 
+Baseline coverage must move from the API Platform starter demo (`Greeting`) to Event Platform use cases.
+
 Minimum required is one automated test; plan to add at least:
-1. Functional API test for JWT-protected Event endpoint (including paginated list).
-2. Test for registration capacity protection logic.
+1. Functional API test for JWT-protected Event endpoints (including paginated list and role protection).
+2. Functional test coverage for Registration use cases (successful registration + capacity rejection path).
+3. Remove/replace starter demo endpoint tests (`tests/Api/GreetingsTest.php`) with Event/Registration-oriented tests.
 
 Use existing PHPUnit setup from base project.
 
@@ -174,8 +177,10 @@ README sections to include:
 1. Review existing API Platform config and align conventions.
 2. Add JWT dependency/config (Lexik) + secure admin routes.
 3. Implement Event entity and admin API operations.
-4. Implement Registration entity + public pages/forms.
-5. Add concurrency-safe capacity enforcement.
-6. Implement CSV import command with upsert + summary.
-7. Add tests.
-8. Finalize README with updated setup/run instructions.
+4. Review and replace starter demo resources (`src/Entity/Greeting.php`, `tests/Api/GreetingsTest.php`, related migration) with Event Platform domain/tests.
+5. Ensure migrations and generated API docs no longer expose the demo Greeting resource once Event endpoints are in place.
+6. Implement Registration entity + public pages/forms.
+7. Add concurrency-safe capacity enforcement.
+8. Implement CSV import command with upsert + summary.
+9. Add tests aligned to Event/Registration flows.
+10. Finalize README with updated setup/run instructions.
