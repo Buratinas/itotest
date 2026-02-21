@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Api;
 
 use ApiPlatform\Symfony\Bundle\Test\ApiTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Depends;
 
 final class EventsTest extends ApiTestCase
 {
@@ -65,6 +67,97 @@ final class EventsTest extends ApiTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    #[DataProvider('provideInvalidEventPayloads')]
+    public function testAdminCannotCreateEventWithSingleInvalidField(array $payload, string $expectedPropertyPath): void
+    {
+        $client = static::createClient();
+
+        $loginResponse = $client->request('POST', '/api/login_check', [
+            'json' => [
+                'username' => 'admin',
+                'password' => 'admin-change-me',
+            ],
+        ]);
+
+        $tokenPayload = $loginResponse->toArray();
+        self::assertArrayHasKey('token', $tokenPayload);
+        self::assertIsString($tokenPayload['token']);
+
+        $createResponse = $client->request('POST', '/api/events', [
+            'headers' => [
+                'Authorization' => sprintf('Bearer %s', $tokenPayload['token']),
+            ],
+            'json' => $payload,
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+
+        $responsePayload = $createResponse->toArray(false);
+        self::assertArrayHasKey('violations', $responsePayload);
+        self::assertIsArray($responsePayload['violations']);
+        self::assertNotEmpty($responsePayload['violations']);
+
+        $violatedPropertyPaths = array_column($responsePayload['violations'], 'propertyPath');
+        self::assertContains($expectedPropertyPath, $violatedPropertyPaths);
+    }
+
+    public static function provideInvalidEventPayloads(): iterable
+    {
+        $validPayload = [
+            'name' => 'Symfony Live Meetup',
+            'date' => '2030-05-17T19:30:00+00:00',
+            'location' => 'Paris',
+            'capacity' => 250,
+        ];
+
+        yield 'blank name' => [
+            [
+                ...$validPayload,
+                'name' => '',
+            ],
+            'name',
+        ];
+
+        $missingDatePayload = $validPayload;
+        unset($missingDatePayload['date']);
+        yield 'missing date' => [
+            $missingDatePayload,
+            'date',
+        ];
+
+        yield 'blank location' => [
+            [
+                ...$validPayload,
+                'location' => '',
+            ],
+            'location',
+        ];
+
+        yield 'non-positive capacity' => [
+            [
+                ...$validPayload,
+                'capacity' => 0,
+            ],
+            'capacity',
+        ];
+
+        yield 'name too long' => [
+            [
+                ...$validPayload,
+                'name' => str_repeat('n', 256),
+            ],
+            'name',
+        ];
+
+        yield 'location too long' => [
+            [
+                ...$validPayload,
+                'location' => str_repeat('l', 256),
+            ],
+            'location',
+        ];
+    }
+
     public function testAdminCanCreateEvent(): array
     {
         $client = static::createClient();
@@ -116,9 +209,7 @@ final class EventsTest extends ApiTestCase
         ];
     }
 
-    /**
-     * @depends testAdminCanCreateEvent
-     */
+    #[Depends('testAdminCanCreateEvent')]
     public function testAdminCanReadCreatedEvent(array $context): array
     {
         $client = static::createClient();
@@ -139,9 +230,7 @@ final class EventsTest extends ApiTestCase
         return $context;
     }
 
-    /**
-     * @depends testAdminCanReadCreatedEvent
-     */
+    #[Depends('testAdminCanReadCreatedEvent')]
     public function testAdminCanUpdateCreatedEvent(array $context): array
     {
         $client = static::createClient();
@@ -190,9 +279,7 @@ final class EventsTest extends ApiTestCase
         return $context;
     }
 
-    /**
-     * @depends testAdminCanUpdateCreatedEvent
-     */
+    #[Depends('testAdminCanReadCreatedEvent')]
     public function testAdminCanDeleteUpdatedEvent(array $context): void
     {
         $client = static::createClient();

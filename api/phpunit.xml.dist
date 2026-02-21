@@ -1,19 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- https://phpunit.readthedocs.io/en/latest/configuration.html -->
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:noNamespaceSchemaLocation="vendor/bin/.phpunit/phpunit.xsd"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          colors="true"
          bootstrap="tests/bootstrap.php"
 >
     <php>
-        <ini name="display_errors" value="1" />
-        <ini name="error_reporting" value="-1" />
-        <server name="APP_ENV" value="test" force="true" />
-        <server name="SHELL_VERBOSITY" value="-1" />
-        <server name="SYMFONY_PHPUNIT_REMOVE" value="" />
-        <server name="SYMFONY_PHPUNIT_REQUIRE" value="symfony/phpunit-bridge:^7.2" />
-        <server name="SYMFONY_PHPUNIT_VERSION" value="9.6" />
+        <ini name="display_errors" value="1"/>
+        <ini name="error_reporting" value="-1"/>
+
+        <server name="APP_ENV" value="test" force="true"/>
+        <server name="SHELL_VERBOSITY" value="-1"/>
+
+        <!-- Symfony PHPUnit Bridge (optional but commonly used in Symfony apps) -->
+        <server name="SYMFONY_PHPUNIT_REMOVE" value=""/>
+        <server name="SYMFONY_PHPUNIT_REQUIRE" value="symfony/phpunit-bridge:^7.2"/>
+        <server name="SYMFONY_PHPUNIT_VERSION" value="13.0"/>
+
         <env name="SYMFONY_DEPRECATIONS_HELPER" value="disabled"/>
     </php>
 
@@ -23,16 +26,26 @@
         </testsuite>
     </testsuites>
 
-    <coverage processUncoveredFiles="true">
+    <!-- Coverage filtering moved to <source> in newer PHPUnit versions -->
+    <source>
         <include>
             <directory suffix=".php">src</directory>
         </include>
+    </source>
+
+    <!-- Keep <coverage> only for coverage configuration/reporting.
+         Add <report> outputs here if/when you need them. -->
+    <coverage>
+        <!-- Example (optional):
+        <report>
+            <clover outputFile="var/coverage/clover.xml"/>
+            <html outputDirectory="var/coverage/html"/>
+        </report>
+        -->
     </coverage>
 
-    <listeners>
-        <listener class="Symfony\Bridge\PhpUnit\SymfonyTestsListener" />
-    </listeners>
-
-    <extensions>
-    </extensions>
+<!--    &lt;!&ndash; <listeners> is not supported in PHPUnit 10+; Symfony bridge uses an extension &ndash;&gt;-->
+<!--    <extensions>-->
+<!--        <extension class="Symfony\Bridge\PhpUnit\SymfonyExtension"/>-->
+<!--    </extensions>-->
 </phpunit>

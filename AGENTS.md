@@ -279,7 +279,7 @@ Do NOT:
 Run tests from the `api/` directory:
 
 ```bash
-php bin/phpunit
+php vendor/bin/phpunit
 ```
 
 ---
