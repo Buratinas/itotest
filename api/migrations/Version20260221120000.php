@@ -11,7 +11,7 @@ final class Version20260221120000 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return 'Create event table and drop greeting table';
+        return 'Create event table';
     }
 
     public function up(Schema $schema): void
