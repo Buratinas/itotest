@@ -15,6 +15,45 @@ final class EventsTest extends ApiTestCase
         $this->assertResponseStatusCodeSame(401);
     }
 
+    public function testAdminCanAuthenticateAndReceiveJwtToken(): void
+    {
+        static::createClient()->request('POST', '/api/login_check', [
+            'json' => [
+                'username' => 'admin',
+                'password' => 'admin-change-me',
+            ],
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $data = static::getClient()->getResponse()->toArray(false);
+
+        self::assertArrayHasKey('token', $data);
+        self::assertIsString($data['token']);
+        self::assertNotSame('', $data['token']);
+    }
+
+    public function testJwtAllowsAccessToProtectedApiRoutes(): void
+    {
+        $client = static::createClient();
+
+        $response = $client->request('POST', '/api/login_check', [
+            'json' => [
+                'username' => 'admin',
+                'password' => 'admin-change-me',
+            ],
+        ]);
+
+        $payload = $response->toArray();
+
+        $client->request('GET', '/api/not-found', [
+            'headers' => [
+                'Authorization' => sprintf('Bearer %s', $payload['token']),
+            ],
+        ]);
+
+        $this->assertResponseStatusCodeSame(404);
+    }
+
     public function testDocsRouteRemainsPublic(): void
     {
         static::createClient()->request('GET', '/docs');
