@@ -140,6 +140,22 @@ final class EventsTest extends ApiTestCase
             ],
             'capacity',
         ];
+
+        yield 'name too long' => [
+            [
+                ...$validPayload,
+                'name' => str_repeat('n', 256),
+            ],
+            'name',
+        ];
+
+        yield 'location too long' => [
+            [
+                ...$validPayload,
+                'location' => str_repeat('l', 256),
+            ],
+            'location',
+        ];
     }
 
     public function testAdminCanCreateEvent(): array
