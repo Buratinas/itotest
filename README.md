@@ -59,7 +59,7 @@ curl -X POST https://localhost/api/login_check \
 Use the token against protected API routes (including API Platform CRUD endpoints):
 
 ```bash
-curl https://localhost/api/greetings \
+curl https://localhost/api/events \
   -H "Authorization: Bearer <token>"
 ```
 

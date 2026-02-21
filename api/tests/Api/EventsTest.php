@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Api;
 
 use ApiPlatform\Symfony\Bundle\Test\ApiTestCase;
 
-final class GreetingsTest extends ApiTestCase
+final class EventsTest extends ApiTestCase
 {
-    public function testApiPlatformGreetingsEndpointRequiresAdminRole(): void
+    public function testEventsEndpointRequiresAuthentication(): void
     {
-        static::createClient()->request('GET', '/api/greetings');
+        static::createClient()->request('GET', '/api/events');
 
         $this->assertResponseStatusCodeSame(401);
     }
