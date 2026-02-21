@@ -11,10 +11,10 @@ use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ApiResource(
-    paginationEnabled: true,
-    paginationItemsPerPage: 10,
     normalizationContext: ['groups' => ['event:read']],
-    denormalizationContext: ['groups' => ['event:write']]
+    denormalizationContext: ['groups' => ['event:write']],
+    paginationEnabled: true,
+    paginationItemsPerPage: 10
 )]
 #[ORM\Entity]
 final class Event
