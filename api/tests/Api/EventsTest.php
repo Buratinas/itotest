@@ -65,6 +65,83 @@ final class EventsTest extends ApiTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    /**
+     * @dataProvider provideInvalidEventPayloads
+     */
+    public function testAdminCannotCreateEventWithSingleInvalidField(array $payload, string $expectedPropertyPath): void
+    {
+        $client = static::createClient();
+
+        $loginResponse = $client->request('POST', '/api/login_check', [
+            'json' => [
+                'username' => 'admin',
+                'password' => 'admin-change-me',
+            ],
+        ]);
+
+        $tokenPayload = $loginResponse->toArray();
+        self::assertArrayHasKey('token', $tokenPayload);
+        self::assertIsString($tokenPayload['token']);
+
+        $createResponse = $client->request('POST', '/api/events', [
+            'headers' => [
+                'Authorization' => sprintf('Bearer %s', $tokenPayload['token']),
+            ],
+            'json' => $payload,
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+
+        $responsePayload = $createResponse->toArray(false);
+        self::assertArrayHasKey('violations', $responsePayload);
+        self::assertIsArray($responsePayload['violations']);
+        self::assertNotEmpty($responsePayload['violations']);
+
+        $violatedPropertyPaths = array_column($responsePayload['violations'], 'propertyPath');
+        self::assertContains($expectedPropertyPath, $violatedPropertyPaths);
+    }
+
+    public static function provideInvalidEventPayloads(): iterable
+    {
+        $validPayload = [
+            'name' => 'Symfony Live Meetup',
+            'date' => '2030-05-17T19:30:00+00:00',
+            'location' => 'Paris',
+            'capacity' => 250,
+        ];
+
+        yield 'blank name' => [
+            [
+                ...$validPayload,
+                'name' => '',
+            ],
+            'name',
+        ];
+
+        $missingDatePayload = $validPayload;
+        unset($missingDatePayload['date']);
+        yield 'missing date' => [
+            $missingDatePayload,
+            'date',
+        ];
+
+        yield 'blank location' => [
+            [
+                ...$validPayload,
+                'location' => '',
+            ],
+            'location',
+        ];
+
+        yield 'non-positive capacity' => [
+            [
+                ...$validPayload,
+                'capacity' => 0,
+            ],
+            'capacity',
+        ];
+    }
+
     public function testAdminCanCreateEvent(): array
     {
         $client = static::createClient();
