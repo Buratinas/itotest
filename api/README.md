@@ -1,11 +1,18 @@
-# API
+# API (Upstream Context)
 
-The API will be here.
+This file is intentionally kept focused on API Platform upstream context/reference.
 
-## Setup Requirements
+For this repository's primary developer runbook (setup, JWT, migrations, import, tests), use the root [`README.md`](../README.md).
+
+## API Platform
+
+Refer to the official API Platform documentation:
+
+- Getting Started: <https://api-platform.com/docs/distribution/>
+- Core docs: <https://api-platform.com/docs/>
+
+## Runtime Notes
 
 - PHP **8.4+** is required (`"php": ">=8.4"` in `composer.json`).
-- The API runtime uses `dunglas/frankenphp:1-php8.4` in `Dockerfile`, with Compose targets `frankenphp_dev` (`../compose.override.yaml`) and `frankenphp_prod` (`../compose.prod.yaml`).
-- Compatibility note: Symfony and API Platform dependencies are pinned to versions compatible with PHP 8.4 in `composer.json` (for example Symfony `7.2.*` and API Platform `^4.1.0`).
-
-Refer to the [Getting Started Guide](https://api-platform.com/docs/distribution) for more information.
+- Runtime image: `dunglas/frankenphp:1-php8.4`.
+- Symfony/API Platform dependencies are pinned to versions compatible with PHP 8.4.
