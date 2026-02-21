@@ -1,5 +1,16 @@
 # Event Platform — Implementation Plan (Adjusted for Existing API Platform Base)
 
+## Runtime Baseline
+
+- The API runtime baseline is **PHP 8.4+**.
+- This is enforced by `"php": ">=8.4"` in `api/composer.json`.
+- The API container runtime uses the current FrankenPHP base image `dunglas/frankenphp:1-php8.4` from `api/Dockerfile`.
+- Docker Compose service guidance should follow the current API runtime stages (`frankenphp_dev` in `compose.override.yaml` and `frankenphp_prod` in `compose.prod.yaml`).
+
+## Dependency Compatibility Note
+
+- Symfony and API Platform dependencies in `api/composer.json` are pinned to versions compatible with PHP 8.4 (for example Symfony `7.2.*` and API Platform `^4.1.0`).
+
 ## 1) Current Baseline and Impact on Plan
 
 The repository already includes an API Platform starter with Docker Compose and Doctrine setup.
