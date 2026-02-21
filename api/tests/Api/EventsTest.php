@@ -25,7 +25,9 @@ final class EventsTest extends ApiTestCase
         ]);
 
         $this->assertResponseIsSuccessful();
-        $data = static::getClient()->getResponse()->toArray(false);
+        $content = static::getClient()->getResponse()->getContent();
+        self::assertNotFalse($content);
+        $data = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
 
         self::assertArrayHasKey('token', $data);
         self::assertIsString($data['token']);
