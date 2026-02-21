@@ -1,0 +1,41 @@
+security:
+  password_hashers:
+    Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+  providers:
+    admin_in_memory:
+      memory:
+        users:
+          admin:
+            password: '$2y$13$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy' # admin
+            roles: ['ROLE_ADMIN']
+
+  firewalls:
+    dev:
+      pattern: ^/(_(profiler|wdt)|css|images|js)/
+      security: false
+
+    login:
+      pattern: ^/api/login_check$
+      stateless: true
+      provider: admin_in_memory
+      json_login:
+        check_path: /api/login_check
+        username_path: username
+        password_path: password
+        success_handler: lexik_jwt_authentication.handler.authentication_success
+        failure_handler: lexik_jwt_authentication.handler.authentication_failure
+
+    api:
+      pattern: ^/api
+      stateless: true
+      provider: admin_in_memory
+      jwt: ~
+
+    main:
+      lazy: true
+      provider: admin_in_memory
+
+  access_control:
+    - { path: ^/api/login_check$, roles: PUBLIC_ACCESS }
+    - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }

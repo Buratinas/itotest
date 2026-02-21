@@ -1,0 +1,20 @@
+parameters:
+  locale: 'en'
+
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    bind:
+      string $defaultLocale: '%locale%'
+
+  _instanceof:
+    Symfony\Component\Console\Command\Command:
+      tags: ['console.command']
+
+  App\:
+    resource: '../src/'
+    exclude:
+      - '../src/DependencyInjection/'
+      - '../src/Entity/'
+      - '../src/Kernel.php'

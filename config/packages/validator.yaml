@@ -1,0 +1,4 @@
+framework:
+  validation:
+    enable_attributes: true
+    disable_translation: false
