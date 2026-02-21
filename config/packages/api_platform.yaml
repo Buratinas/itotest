@@ -1,0 +1,12 @@
+api_platform:
+  title: 'Application API'
+  version: '1.0.0'
+  defaults:
+    stateless: true
+    pagination_client_enabled: false
+    cache_headers:
+      vary: ['Content-Type', 'Authorization', 'Origin']
+  use_symfony_listeners: true
+  formats:
+    jsonld: ['application/ld+json']
+    json: ['application/json']
