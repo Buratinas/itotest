@@ -7,5 +7,7 @@ api_platform:
     # Good defaults for REST APIs
     defaults:
         stateless: true
+        security: "is_granted('ROLE_ADMIN')"
+        route_prefix: /api
         cache_headers:
             vary: ['Content-Type', 'Authorization', 'Origin']
