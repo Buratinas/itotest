@@ -110,11 +110,11 @@ docker compose exec php bin/console doctrine:migrations:migrate --env=test --no-
 Run PHPUnit:
 
 ```bash
-docker compose exec php bin/phpunit
+docker compose exec php vendor/bin/phpunit
 ```
 
 Run PHPUnit with coverage (requires Xdebug enabled in the container):
 
 ```bash
-docker compose exec -e XDEBUG_MODE=coverage php bin/phpunit --coverage-text
+docker compose exec -e XDEBUG_MODE=coverage php vendor/bin/phpunit --coverage-text
 ```
