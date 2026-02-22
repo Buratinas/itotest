@@ -24,7 +24,7 @@ final class Registration
     private ?int $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'registrations')]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     #[Assert\NotNull]
     #[Groups(['registration:read', 'registration:write'])]
     private ?Event $event = null;
