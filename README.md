@@ -129,6 +129,25 @@ The import natural key is `name + date + location`. Rows matching this key are u
 
 Use a path visible from inside the container (for example under `/app`).
 
+Sample CSV files are available under `api/docs/samples/import/`:
+
+- `api/docs/samples/import/events-valid.csv`
+- `api/docs/samples/import/events-mixed.csv`
+- `api/docs/samples/import/events-reimport.csv`
+
+Import examples with direct paths:
+
+```bash
+# Container path (recommended with docker compose exec)
+docker compose exec php sh -lc 'cd /app && php bin/console app:import:events /app/docs/samples/import/events-valid.csv'
+
+# Host path (when running from the api/ directory on host)
+cd api && php bin/console app:import:events docs/samples/import/events-valid.csv
+
+# Reimport sample to demonstrate update-by-natural-key behavior
+docker compose exec php sh -lc 'cd /app && php bin/console app:import:events /app/docs/samples/import/events-reimport.csv'
+```
+
 ### CSV contract
 
 The importer requires these headers (case-insensitive, surrounding spaces ignored):
