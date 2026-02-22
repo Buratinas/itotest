@@ -8,6 +8,7 @@ use App\Entity\Event;
 use App\Exception\EventCapacityReachedException;
 use App\Form\RegistrationType;
 use App\Repository\EventRepository;
+use App\Repository\RegistrationRepository;
 use App\Service\RegistrationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
@@ -24,6 +25,7 @@ final class EventController extends AbstractController
     public function __construct(
         private readonly EventRepository $eventRepository,
         private readonly RegistrationService $registrationService,
+        private readonly RegistrationRepository $registrationRepository,
     ) {
     }
 
@@ -55,7 +57,7 @@ final class EventController extends AbstractController
             throw $this->createNotFoundException('Event not found.');
         }
 
-        $remainingSeats = $event->getCapacity() - $this->eventRepository->countRegistrationsForEvent($event);
+        $remainingSeats = $event->getCapacity() - $this->registrationRepository->countForEvent($event);
         $isFull = $remainingSeats <= 0;
 
         $form = $this->createForm(RegistrationType::class, [
@@ -121,7 +123,7 @@ final class EventController extends AbstractController
 
     private function renderDetailPage(Event $event, FormInterface $form): Response
     {
-        $remainingSeats = $event->getCapacity() - $this->eventRepository->countRegistrationsForEvent($event);
+        $remainingSeats = $event->getCapacity() - $this->registrationRepository->countForEvent($event);
         $isFull = $remainingSeats <= 0;
 
         if ($isFull && $form->has('submit')) {
