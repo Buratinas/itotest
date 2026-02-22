@@ -126,7 +126,7 @@ final class EventController extends AbstractController
         $remainingSeats = $event->getCapacity() - $this->registrationRepository->countForEvent($event);
         $isFull = $remainingSeats <= 0;
 
-        if ($isFull && $form->has('submit')) {
+        if ($isFull && ! $form->isSubmitted() && $form->has('submit')) {
             $form->remove('submit');
         }
 
