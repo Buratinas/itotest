@@ -21,12 +21,12 @@ That changes the first phase from "bootstrap Symfony" to "align and extend exist
 - Docker Compose services and local runtime wiring.
 - Doctrine ORM + migrations baseline.
 
-### Must still be added/confirmed
-- JWT authentication (`lexik/jwt-authentication-bundle`) and security rules for admin endpoints.
-- Domain entities required by scope (`Event`, `Registration`) and migrations.
-- Public Twig pages + Symfony Form registration flow.
-- CSV import console command and validation/upsert behavior.
-- Tests and README runbook updates.
+### Delivery status (explicit)
+- [x] JWT authentication (`lexik/jwt-authentication-bundle`) and security rules for admin endpoints.
+- [x] Domain entities required by scope (`Event`, `Registration`) and migrations.
+- [x] Public Twig pages + Symfony Form registration flow.
+- [x] CSV import console command and validation/upsert behavior.
+- [x] Tests and README runbook updates.
 
 ---
 
@@ -60,7 +60,7 @@ Tasks:
 ### Event
 Fields:
 - `id`
-- `externalKey` (string, unique) — used as CSV upsert key
+- Natural key columns: `name` + `date` + `location` (composite unique) — used as CSV upsert key
 - `name` (string, not blank)
 - `date` (`\DateTimeImmutable`)
 - `location` (string, not blank)
@@ -76,7 +76,7 @@ Fields:
 - `createdAt` (`\DateTimeImmutable`)
 
 Indexes/constraints:
-- unique index: `event.external_key`
+- unique composite index: `event(name, date, location)`
 - index: `registration.event_id`
 
 ---
@@ -127,13 +127,13 @@ Command:
 
 Behavior:
 1. Validate CSV path is readable.
-2. Validate required headers: `external_key,name,date,location,capacity`.
+2. Validate required headers: `name,date,location,capacity`.
 3. Parse row-by-row and validate each row:
    - missing required fields
    - invalid date/capacity types
-4. Upsert by unique `external_key`:
-   - existing -> update event
-   - missing -> create event
+4. Upsert by natural key (`name` + `date` + `location`):
+   - existing key -> update event
+   - missing key -> create event
 5. Continue processing despite row errors.
 6. Print summary counts:
    - imported
@@ -184,3 +184,12 @@ README sections to include:
 8. Implement CSV import command with upsert + summary.
 9. Add tests aligned to Event/Registration flows.
 10. Finalize README with updated setup/run instructions.
+
+
+---
+
+## 11) Remaining to finalize
+
+- [x] Run style tooling (`composer lint:cs`; `composer fix:cs` not required) and capture outcomes in the runbook.
+- [x] Final docs consistency sweep so root runbook sections cross-link instead of repeating divergent command variants.
+- [x] Verify sample CSV and fixtures references stay aligned with importer behavior (natural-key reimport path + expected summary counters).

@@ -10,6 +10,16 @@ For upstream API Platform context/reference documentation, see [`api/README.md`]
 - Run commands through Docker from the repository root.
 - Use `docker compose exec php ...` with paths under `/app` (the mounted `api/` directory).
 
+## Runbook map (cross-links)
+
+To keep instructions consistent and avoid duplicated command variants, use these primary sections:
+
+- Environment bootstrap and command convention: [Scope and Conventions](#scope-and-conventions), [Quick Start](#quick-start-api-in-api)
+- Auth and secured API usage: [JWT Setup](#jwt-setup-api), [API Authentication and Route Access](#api-authentication-and-route-access-api)
+- Public UI verification flow: [Public Pages](#public-pages-api), [Public Events UI](#public-events-ui-api)
+- Data lifecycle and import behavior: [Migrations](#migrations-api), [Fixtures](#fixtures-api), [Import Command](#import-command-api)
+- Quality gates and repeatable checks: [Code Style](#code-style-api), [Tests](#tests-api)
+
 ## Quick Start (API in `api/`)
 
 From repository root:
@@ -207,9 +217,9 @@ Row-level error lines follow `Row <number>: <reason>` (for example missing requi
 Doctrine fixtures are available for quick local seeding of baseline events and sample registrations.
 The fixtures intentionally mirror the import demos for straightforward UI and CLI checks:
 
-- `Symfony Meetup` — `2025-09-15T18:30:00+00:00`, `Paris`, capacity `120`
-- `API Platform Workshop` — `2025-09-20T09:00:00+00:00`, `Berlin`, capacity `45`
-- `Community Hackday` — `2025-10-01T00:00:00+00:00`, `Remote`, capacity `300`
+- `Symfony Meetup` — `<next-year>-09-15T18:30:00+00:00`, `Paris`, capacity `120`
+- `API Platform Workshop` — `<next-year>-09-20T09:00:00+00:00`, `Berlin`, capacity `45`
+- `Community Hackday` — `<next-year>-10-01T00:00:00+00:00`, `Remote`, capacity `300`
 
 ### Load fixtures (dev/test)
 
@@ -219,11 +229,7 @@ From repository root via Docker:
 docker compose exec php sh -lc 'cd /app && php bin/console doctrine:fixtures:load --no-interaction'
 ```
 
-From host inside `api/`:
-
-```bash
-cd api && php bin/console doctrine:fixtures:load --no-interaction
-```
+For command conventions, keep using the Docker execution pattern from [Quick Start](#quick-start-api-in-api).
 
 ### Reset DB then reload fixtures
 
@@ -250,8 +256,15 @@ docker compose exec php sh -lc 'cd /app && php bin/console doctrine:fixtures:loa
   1. Reset + load fixtures for a clean baseline.
   2. Run `app:import:events` with sample CSV files to verify import outcomes without manually crafting seed data.
 
+Natural-key alignment check:
+- Fixtures and samples intentionally share the same key tuple (`name` + `date` + `location`) so `events-reimport.csv` updates existing rows instead of inserting duplicates.
+
 
 ## Code Style (`api/`)
+
+Use the same container execution convention from [Quick Start](#quick-start-api-in-api).
+
+Current status: `composer lint:cs` passes locally (0 fixable files), so `composer fix:cs` was not required.
 
 Run PER coding style checks from the `api/` project directory:
 
@@ -266,6 +279,8 @@ docker compose exec php sh -lc 'cd /app && composer fix:cs'
 ```
 
 ## Tests (`api/`)
+
+Use the same container execution convention from [Quick Start](#quick-start-api-in-api).
 
 Test DB setup (clean + deterministic):
 
