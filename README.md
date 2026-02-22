@@ -86,6 +86,37 @@ Public Symfony/Twig pages are served by the `php` service. Typical local URLs:
 
 If your project adds dedicated public routes, implement them under `api/src/` and `api/templates/` and access them through the same host.
 
+## Public Events UI (`api/`)
+
+The public event browsing and registration flow is implemented by `api/src/Controller/EventController.php` with these routes:
+
+- `GET /events` — event listing page (`event_index`)
+- `GET /events/{id}` — event detail page with registration form (`event_show`)
+- `POST /events/{id}/register` — registration submission endpoint (`event_register`)
+
+### Pagination
+
+- The event listing supports `?page=` (example: `/events?page=2`).
+- When `page` is missing or invalid, page `1` is used.
+- Page size defaults to `20` events per page (from `EventController::EVENTS_PER_PAGE`).
+
+### Registration UX and Flash Messages
+
+`POST /events/{id}/register` handles user-visible outcomes as follows:
+
+- **Form validation errors**: The detail page is re-rendered with form errors and a `failure` flash message: `Please fix the form errors and try again.`
+- **Event already full**: If capacity is reached during registration, the detail page is re-rendered with a `failure` flash message: `Sorry, this event is already full.`
+- **Successful registration**: The user gets a `success` flash message: `Registration submitted successfully.` and is redirected to `GET /events/{id}`.
+
+### Quick Manual Verification (Browser)
+
+1. Open `https://localhost/events` and confirm events render.
+2. Open `https://localhost/events?page=2` and confirm pagination navigation works.
+3. Open `https://localhost/events/{id}` for a valid numeric id and confirm event details + registration form are visible.
+4. Submit an empty/invalid form to `POST /events/{id}/register` from the detail page and confirm inline errors + `Please fix the form errors and try again.` flash message.
+5. Submit a valid registration and confirm redirect back to `GET /events/{id}` with `Registration submitted successfully.` flash message.
+6. For a full event, submit registration and confirm `Sorry, this event is already full.` flash message and no successful redirect.
+
 ## Import Command (`api/`)
 
 For CSV imports, run the project import command from `api/`:
