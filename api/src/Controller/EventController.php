@@ -29,7 +29,7 @@ final class EventController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'event_show', methods: ['GET'], requirements: ['id' => '\\d+'])]
+    #[Route('/{id}', name: 'event_show', requirements: ['id' => '\\d+'], methods: ['GET'])]
     public function show(int $id): Response
     {
         $event = $this->eventRepository->find($id);
@@ -45,7 +45,7 @@ final class EventController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/register', name: 'event_register', methods: ['POST'], requirements: ['id' => '\\d+'])]
+    #[Route('/{id}/register', name: 'event_register', requirements: ['id' => '\\d+'], methods: ['POST'])]
     public function register(int $id, Request $request): RedirectResponse|Response
     {
         $event = $this->eventRepository->find($id);
