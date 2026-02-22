@@ -394,12 +394,12 @@ final class EventsTest extends ApiTestCase
 
         $this->assertResponseIsSuccessful();
         $pageOnePayload = $pageOneResponse->toArray(false);
-        self::assertArrayHasKey('hydra:member', $pageOnePayload);
-        self::assertCount(10, $pageOnePayload['hydra:member']);
-        self::assertArrayHasKey('hydra:view', $pageOnePayload);
-        self::assertIsArray($pageOnePayload['hydra:view']);
-        self::assertArrayHasKey('hydra:next', $pageOnePayload['hydra:view']);
-        self::assertArrayHasKey('hydra:last', $pageOnePayload['hydra:view']);
+        self::assertArrayHasKey('member', $pageOnePayload);
+        self::assertCount(10, $pageOnePayload['member']);
+        self::assertArrayHasKey('view', $pageOnePayload);
+        self::assertIsArray($pageOnePayload['view']);
+        self::assertArrayHasKey('next', $pageOnePayload['view']);
+        self::assertArrayHasKey('last', $pageOnePayload['view']);
 
         $pageTwoResponse = $client->request('GET', '/api/events?page=2', [
             'headers' => [
@@ -409,19 +409,19 @@ final class EventsTest extends ApiTestCase
 
         $this->assertResponseIsSuccessful();
         $pageTwoPayload = $pageTwoResponse->toArray(false);
-        self::assertArrayHasKey('hydra:member', $pageTwoPayload);
-        self::assertCount($totalEventsToCreate - 10, $pageTwoPayload['hydra:member']);
-        self::assertArrayHasKey('hydra:view', $pageTwoPayload);
-        self::assertIsArray($pageTwoPayload['hydra:view']);
-        self::assertArrayHasKey('hydra:last', $pageTwoPayload['hydra:view']);
+        self::assertArrayHasKey('member', $pageTwoPayload);
+        self::assertCount($totalEventsToCreate - 10, $pageTwoPayload['member']);
+        self::assertArrayHasKey('view', $pageTwoPayload);
+        self::assertIsArray($pageTwoPayload['view']);
+        self::assertArrayHasKey('last', $pageTwoPayload['view']);
 
         $pageOneIds = array_map(
             static fn (array $event): int => $event['id'],
-            $pageOnePayload['hydra:member'],
+            $pageOnePayload['member'],
         );
         $pageTwoIds = array_map(
             static fn (array $event): int => $event['id'],
-            $pageTwoPayload['hydra:member'],
+            $pageTwoPayload['member'],
         );
 
         self::assertSame([], array_intersect($pageOneIds, $pageTwoIds));
