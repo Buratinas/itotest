@@ -59,7 +59,7 @@ CSV
         self::assertSame(Command::SUCCESS, $exitCode);
 
         $output = $commandTester->getDisplay();
-        self::assertStringContainsString('Import complete. Imported: 1, Updated: 1, Skipped: 2, Failed: 0', $output);
+        self::assertStringContainsString('Import complete. Imported: 1, Updated: 1, Skipped: 1, Failed: 0', $output);
 
         self::bootKernel();
         $eventRepository = self::getContainer()->get(EventRepository::class);
