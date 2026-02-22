@@ -94,6 +94,8 @@ For CSV imports, run the project import command from `api/`:
 docker compose exec php sh -lc 'cd /app && php bin/console app:import:events <path-to-csv>'
 ```
 
+The import natural key is `name + date + location`. Rows matching this key are updated (for example `capacity`), otherwise a new event is created.
+
 Use a path visible from inside the container (for example under `/app`).
 
 ## Tests (`api/`)

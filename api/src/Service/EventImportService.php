@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\Event;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
@@ -88,9 +89,6 @@ final readonly class EventImportService
 
                 $counts[$result]++;
 
-                if (self::RESULT_IMPORTED === $result || self::RESULT_UPDATED === $result) {
-                    $this->entityManager->flush();
-                }
             } catch (\Throwable $exception) {
                 $counts['failed']++;
                 $errors[] = [
@@ -153,10 +151,7 @@ final readonly class EventImportService
         $name = (string) $payload['name'];
         $location = (string) $payload['location'];
 
-        $event = $this->entityManager->getRepository(Event::class)->findOneBy([
-            'name' => $name,
-            'date' => $eventDate,
-        ]);
+        $event = $this->eventRepository()->findOneByNameDateLocation($name, $eventDate, $location);
 
         if (! $event instanceof Event) {
             $event = new Event();
@@ -166,11 +161,7 @@ final readonly class EventImportService
             $result = self::RESULT_UPDATED;
         }
 
-        $event
-            ->setName($name)
-            ->setDate($eventDate)
-            ->setLocation($location)
-            ->setCapacity($capacity);
+        $this->applyNormalizedData($event, $name, $eventDate, $location, $capacity);
 
         $violations = $this->validator->validate($event);
         if (count($violations) > 0) {
@@ -191,7 +182,53 @@ final readonly class EventImportService
             return self::RESULT_SKIPPED;
         }
 
-        return $result;
+        try {
+            if (self::RESULT_IMPORTED === $result || self::RESULT_UPDATED === $result) {
+                $this->entityManager->flush();
+            }
+
+            return $result;
+        } catch (UniqueConstraintViolationException) {
+            if (self::RESULT_IMPORTED === $result) {
+                $this->entityManager->detach($event);
+            }
+
+            $existingEvent = $this->eventRepository()->findOneByNameDateLocation($name, $eventDate, $location);
+            if (! $existingEvent instanceof Event) {
+                throw new \RuntimeException('Unique constraint violation occurred, but event could not be re-fetched.');
+            }
+
+            $this->applyNormalizedData($existingEvent, $name, $eventDate, $location, $capacity);
+
+            $this->entityManager->flush();
+
+            return self::RESULT_UPDATED;
+        }
+    }
+
+
+    private function eventRepository()
+    {
+        return $this->entityManager->getRepository(Event::class);
+    }
+
+    private function applyNormalizedData(Event $event, string $name, \DateTimeImmutable $date, string $location, int $capacity): void
+    {
+        if ($event->getCapacity() !== $capacity) {
+            $event->setCapacity($capacity);
+        }
+
+        if ($event->getName() !== $name) {
+            $event->setName($name);
+        }
+
+        if ($event->getLocation() !== $location) {
+            $event->setLocation($location);
+        }
+
+        if (! $event->getDate() instanceof \DateTimeImmutable || $event->getDate()->getTimestamp() !== $date->getTimestamp()) {
+            $event->setDate($date);
+        }
     }
 
     /**

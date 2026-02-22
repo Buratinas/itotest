@@ -18,6 +18,15 @@ final class EventRepository extends ServiceEntityRepository
         parent::__construct($registry, Event::class);
     }
 
+    public function findOneByNameDateLocation(string $name, \DateTimeImmutable $date, string $location): ?Event
+    {
+        return $this->findOneBy([
+            'name' => $name,
+            'date' => $date,
+            'location' => $location,
+        ]);
+    }
+
     /**
      * @return list<array{event: Event, registrationCount: string}>
      */

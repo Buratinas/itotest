@@ -12,7 +12,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
-#[AsCommand(name: 'app:import:events', description: 'Import events from CSV')]
+#[AsCommand(name: 'app:import:events', description: 'Import events from CSV using natural key (name + date + location).')]
 final class ImportEventsCommand extends Command
 {
     public function __construct(private readonly EventImportService $eventImportService)
@@ -22,7 +22,7 @@ final class ImportEventsCommand extends Command
 
     protected function configure(): void
     {
-        $this->addArgument('path', InputArgument::REQUIRED, 'Path to the CSV file.');
+        $this->addArgument('path', InputArgument::REQUIRED, 'Path to the CSV file. Natural key: name + date + location.');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
