@@ -36,7 +36,7 @@ final class EventFixtures extends Fixture
             [
                 'reference' => self::COMMUNITY_HACKDAY_REFERENCE,
                 'name' => 'Community Hackday',
-                'date' => '2025-10-01T00:00:00+00:00',
+                'date' => sprintf('%d-10-01T00:00:00+00:00', $nextYear),
                 'location' => 'Remote',
                 'capacity' => 300,
             ],
