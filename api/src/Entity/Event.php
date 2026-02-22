@@ -21,7 +21,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 )]
 #[ORM\Entity(repositoryClass: EventRepository::class)]
 #[ORM\Table(uniqueConstraints: [new ORM\UniqueConstraint(name: 'uniq_event_name_date_location', columns: ['name', 'date', 'location'])])]
-final class Event
+class Event
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]

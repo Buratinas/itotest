@@ -16,7 +16,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     denormalizationContext: ['groups' => ['registration:write']],
 )]
 #[ORM\Entity(repositoryClass: RegistrationRepository::class)]
-final class Registration
+class Registration
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
