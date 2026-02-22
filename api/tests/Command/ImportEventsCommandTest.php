@@ -28,7 +28,7 @@ final class ImportEventsCommandTest extends KernelTestCase
         self::ensureKernelShutdown();
     }
 
-    public function testFailsWhenCsvFileDoesNotExist(): void
+    public function testUnreadableOrMissingFileReturnsFailureAndClearMessage(): void
     {
         $commandTester = $this->createCommandTester();
 
@@ -37,16 +37,129 @@ final class ImportEventsCommandTest extends KernelTestCase
         ]);
 
         self::assertSame(Command::FAILURE, $exitCode);
-        self::assertStringContainsString('does not exist or is not', $commandTester->getDisplay());
+        self::assertMatchesRegularExpression('/does not exist or is not\s+readable/', $commandTester->getDisplay());
     }
 
-    public function testImportsRowsAndPrintsSummaryCounts(): void
+    public function testMissingRequiredHeadersReturnsFailure(): void
     {
         $csvPath = $this->createCsvFile(<<<CSV
- Name , DATE , Location , Capacity
+name,date,location
+SymfonyCon,2031-09-15 10:00:00,Paris
+CSV
+        );
+
+        $commandTester = $this->createCommandTester();
+
+        $exitCode = $commandTester->execute([
+            'path' => $csvPath,
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+
+        $output = $commandTester->getDisplay();
+        self::assertStringContainsString('CSV headers must include exactly: name,date,location,capacity', $output);
+        self::assertStringContainsString('Failed: 1', $output);
+
+        @unlink($csvPath);
+    }
+
+    public function testValidCsvCreatesNewEventsAndTracksImportedCount(): void
+    {
+        $csvPath = $this->createCsvFile(<<<CSV
+name,date,location,capacity
 SymfonyCon,2031-09-15 10:00:00,Paris,100
+API Platform Live,2031-10-01 09:00:00,London,200
+CSV
+        );
+
+        $commandTester = $this->createCommandTester();
+
+        $exitCode = $commandTester->execute([
+            'path' => $csvPath,
+        ]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+
+        $output = $commandTester->getDisplay();
+        self::assertStringContainsString('Imported: 2', $output);
+        self::assertStringContainsString('Updated: 0', $output);
+        self::assertStringContainsString('Failed: 0', $output);
+
+        $eventRepository = $this->eventRepository();
+        self::assertSame(2, $eventRepository->count([]));
+
+        @unlink($csvPath);
+    }
+
+    public function testReImportSameNaturalKeyUpdatesExistingRowsWithoutDuplicates(): void
+    {
+        $initialCsvPath = $this->createCsvFile(<<<CSV
+name,date,location,capacity
+SymfonyCon,2031-09-15 10:00:00,Paris,100
+CSV
+        );
+
+        $updatedCsvPath = $this->createCsvFile(<<<CSV
+name,date,location,capacity
 SymfonyCon,2031-09-15 10:00:00,Paris,150
-# Comment row,ignored,ignored,ignored
+CSV
+        );
+
+        $commandTester = $this->createCommandTester();
+
+        self::assertSame(Command::SUCCESS, $commandTester->execute(['path' => $initialCsvPath]));
+        self::assertSame(Command::SUCCESS, $commandTester->execute(['path' => $updatedCsvPath]));
+
+        $output = $commandTester->getDisplay();
+        self::assertStringContainsString('Imported: 0', $output);
+        self::assertStringContainsString('Updated: 1', $output);
+        self::assertStringContainsString('Failed: 0', $output);
+
+        $eventRepository = $this->eventRepository();
+        self::assertSame(1, $eventRepository->count([]));
+
+        $event = $eventRepository->findOneBy(['name' => 'SymfonyCon']);
+        self::assertNotNull($event);
+        self::assertSame(150, $event->getCapacity());
+
+        @unlink($initialCsvPath);
+        @unlink($updatedCsvPath);
+    }
+
+    public function testMixedFileIncrementsFailedButContinuesProcessingValidRows(): void
+    {
+        $csvPath = $this->createCsvFile(<<<CSV
+name,date,location,capacity
+SymfonyCon,2031-09-15 10:00:00,Paris,100
+Bad Date,not-a-date,Paris,100
+API Platform Live,2031-10-01 09:00:00,London,200
+CSV
+        );
+
+        $commandTester = $this->createCommandTester();
+
+        $exitCode = $commandTester->execute([
+            'path' => $csvPath,
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+
+        $output = $commandTester->getDisplay();
+        self::assertStringContainsString('Imported: 2', $output);
+        self::assertStringContainsString('Failed: 1', $output);
+
+        $eventRepository = $this->eventRepository();
+        self::assertSame(2, $eventRepository->count([]));
+
+        @unlink($csvPath);
+    }
+
+    public function testEmptyOrBlankRowsAreCountedAsSkipped(): void
+    {
+        $csvPath = $this->createCsvFile(<<<CSV
+name,date,location,capacity
+SymfonyCon,2031-09-15 10:00:00,Paris,100
+,,,
 , , ,
 CSV
         );
@@ -61,46 +174,8 @@ CSV
 
         $output = $commandTester->getDisplay();
         self::assertStringContainsString('Imported: 1', $output);
-        self::assertStringContainsString('Updated: 1', $output);
         self::assertStringContainsString('Skipped: 2', $output);
         self::assertStringContainsString('Failed: 0', $output);
-
-        self::bootKernel();
-        $eventRepository = self::getContainer()->get(EventRepository::class);
-        $event = $eventRepository->findOneBy(['name' => 'SymfonyCon']);
-
-        self::assertNotNull($event);
-        self::assertSame('Paris', $event->getLocation());
-        self::assertSame(150, $event->getCapacity());
-
-        self::ensureKernelShutdown();
-
-        @unlink($csvPath);
-    }
-
-
-    public function testFailsWhenRowsHaveValidationErrorsAndPrintsFailureSummary(): void
-    {
-        $csvPath = $this->createCsvFile(<<<CSV
-name,date,location,capacity
-InvalidDate,not-a-date,Paris,100
-InvalidCapacity,2031-09-15 10:00:00,Paris,zero
-CSV
-        );
-
-        $commandTester = $this->createCommandTester();
-
-        $exitCode = $commandTester->execute([
-            'path' => $csvPath,
-        ]);
-
-        self::assertSame(Command::FAILURE, $exitCode);
-
-        $output = $commandTester->getDisplay();
-        self::assertStringContainsString('Imported: 0', $output);
-        self::assertStringContainsString('Updated: 0', $output);
-        self::assertStringContainsString('Skipped: 0', $output);
-        self::assertStringContainsString('Failed: 2', $output);
 
         @unlink($csvPath);
     }
@@ -130,5 +205,12 @@ CSV
         }
 
         return $path;
+    }
+
+    private function eventRepository(): EventRepository
+    {
+        self::bootKernel();
+
+        return self::getContainer()->get(EventRepository::class);
     }
 }
