@@ -348,4 +348,82 @@ final class EventsTest extends ApiTestCase
 
         $this->assertResponseStatusCodeSame(404);
     }
+
+    public function testEventsCollectionPaginationAcrossMultiplePages(): void
+    {
+        $client = static::createClient();
+
+        $loginResponse = $client->request('POST', '/api/login_check', [
+            'json' => [
+                'username' => 'admin',
+                'password' => 'admin-change-me',
+            ],
+        ]);
+
+        $tokenPayload = $loginResponse->toArray();
+        self::assertArrayHasKey('token', $tokenPayload);
+        self::assertIsString($tokenPayload['token']);
+        $authorizationHeader = sprintf('Bearer %s', $tokenPayload['token']);
+
+        $totalEventsToCreate = 12;
+
+        for ($index = 0; $index < $totalEventsToCreate; ++$index) {
+            $createResponse = $client->request('POST', '/api/events', [
+                'headers' => [
+                    'Authorization' => $authorizationHeader,
+                ],
+                'json' => [
+                    'name' => sprintf('Paginated event %d', $index + 1),
+                    'date' => sprintf('2031-01-%02dT12:00:00+00:00', ($index % 28) + 1),
+                    'location' => sprintf('Location %d', $index + 1),
+                    'capacity' => 100 + $index,
+                ],
+            ]);
+
+            $this->assertResponseStatusCodeSame(201);
+            $createdEvent = $createResponse->toArray();
+            self::assertArrayHasKey('id', $createdEvent);
+            self::assertIsInt($createdEvent['id']);
+        }
+
+        $pageOneResponse = $client->request('GET', '/api/events?page=1', [
+            'headers' => [
+                'Authorization' => $authorizationHeader,
+            ],
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $pageOnePayload = $pageOneResponse->toArray(false);
+        self::assertArrayHasKey('hydra:member', $pageOnePayload);
+        self::assertCount(10, $pageOnePayload['hydra:member']);
+        self::assertArrayHasKey('hydra:view', $pageOnePayload);
+        self::assertIsArray($pageOnePayload['hydra:view']);
+        self::assertArrayHasKey('hydra:next', $pageOnePayload['hydra:view']);
+        self::assertArrayHasKey('hydra:last', $pageOnePayload['hydra:view']);
+
+        $pageTwoResponse = $client->request('GET', '/api/events?page=2', [
+            'headers' => [
+                'Authorization' => $authorizationHeader,
+            ],
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $pageTwoPayload = $pageTwoResponse->toArray(false);
+        self::assertArrayHasKey('hydra:member', $pageTwoPayload);
+        self::assertCount($totalEventsToCreate - 10, $pageTwoPayload['hydra:member']);
+        self::assertArrayHasKey('hydra:view', $pageTwoPayload);
+        self::assertIsArray($pageTwoPayload['hydra:view']);
+        self::assertArrayHasKey('hydra:last', $pageTwoPayload['hydra:view']);
+
+        $pageOneIds = array_map(
+            static fn (array $event): int => $event['id'],
+            $pageOnePayload['hydra:member'],
+        );
+        $pageTwoIds = array_map(
+            static fn (array $event): int => $event['id'],
+            $pageTwoPayload['hydra:member'],
+        );
+
+        self::assertSame([], array_intersect($pageOneIds, $pageTwoIds));
+    }
 }
