@@ -202,6 +202,54 @@ Row-level error lines follow `Row <number>: <reason>` (for example missing requi
 - **Invalid date**: Use one of the accepted strict formats (`DATE_ATOM`, `Y-m-d H:i:s`, `Y-m-d`).
 - **Invalid capacity**: Use a positive integer greater than `0`.
 
+## Fixtures (`api/`)
+
+Doctrine fixtures are available for quick local seeding of baseline events and sample registrations.
+The fixtures intentionally mirror the import demos for straightforward UI and CLI checks:
+
+- `Symfony Meetup` — `2025-09-15T18:30:00+00:00`, `Paris`, capacity `120`
+- `API Platform Workshop` — `2025-09-20T09:00:00+00:00`, `Berlin`, capacity `45`
+- `Community Hackday` — `2025-10-01T00:00:00+00:00`, `Remote`, capacity `300`
+
+### Load fixtures (dev/test)
+
+From repository root via Docker:
+
+```bash
+docker compose exec php sh -lc 'cd /app && php bin/console doctrine:fixtures:load --no-interaction'
+```
+
+From host inside `api/`:
+
+```bash
+cd api && php bin/console doctrine:fixtures:load --no-interaction
+```
+
+### Reset DB then reload fixtures
+
+Use this when you want a clean local dataset:
+
+```bash
+docker compose exec php sh -lc 'cd /app && php bin/console doctrine:database:drop --force --if-exists'
+docker compose exec php sh -lc 'cd /app && php bin/console doctrine:database:create --if-not-exists'
+docker compose exec php sh -lc 'cd /app && php bin/console doctrine:migrations:migrate --no-interaction'
+docker compose exec php sh -lc 'cd /app && php bin/console doctrine:fixtures:load --no-interaction'
+```
+
+### Fixture caveats
+
+- `doctrine:fixtures:load` purges tables by default before loading.
+- Prefer `--env=test` when targeting test workflows to avoid touching dev data.
+- For repeatable tests, run migrations first and then load fixtures into the target environment.
+
+### Fixtures vs CSV samples in local workflows
+
+- Use **fixtures** when you need a known baseline quickly (UI pagination/registration checks, stable manual QA, repeatable local resets).
+- Use **CSV import samples** (`api/docs/samples/import/`) when validating importer behavior (header validation, mixed valid/invalid rows, re-import update semantics).
+- Typical flow:
+  1. Reset + load fixtures for a clean baseline.
+  2. Run `app:import:events` with sample CSV files to verify import outcomes without manually crafting seed data.
+
 
 ## Code Style (`api/`)
 
