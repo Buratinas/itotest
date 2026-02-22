@@ -16,18 +16,20 @@ final class EventFixtures extends Fixture
 
     public function load(ObjectManager $manager): void
     {
+        $nextYear = (int) (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y') + 1;
+
         $events = [
             [
                 'reference' => self::SYMFONY_MEETUP_REFERENCE,
                 'name' => 'Symfony Meetup',
-                'date' => '2025-09-15T18:30:00+00:00',
+                'date' => sprintf('%d-09-15T18:30:00+00:00', $nextYear),
                 'location' => 'Paris',
                 'capacity' => 120,
             ],
             [
                 'reference' => self::API_WORKSHOP_REFERENCE,
                 'name' => 'API Platform Workshop',
-                'date' => '2025-09-20T09:00:00+00:00',
+                'date' => sprintf('%d-09-20T09:00:00+00:00', $nextYear),
                 'location' => 'Berlin',
                 'capacity' => 45,
             ],
