@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\Event;
 use App\Form\RegistrationType;
 use App\Repository\EventRepository;
 use App\Service\EventRegistrationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,14 +31,14 @@ final class EventController extends AbstractController
     public function index(Request $request): Response
     {
         $page = max(1, $request->query->getInt('page', 1));
-        $events = $this->eventRepository->findOrderedByDatePage($page, self::EVENTS_PER_PAGE);
+        $events = $this->eventRepository->findUpcomingWithRegistrationCountPage($page, self::EVENTS_PER_PAGE);
         $hasNextPage = count($events) > self::EVENTS_PER_PAGE;
 
         if ($hasNextPage) {
             array_pop($events);
         }
 
-        return $this->render('event/index.html.twig', [
+        return $this->render('event/list.html.twig', [
             'events' => $events,
             'currentPage' => $page,
             'hasPreviousPage' => $page > 1,
@@ -53,6 +55,9 @@ final class EventController extends AbstractController
             throw $this->createNotFoundException('Event not found.');
         }
 
+        $remainingSeats = $event->getCapacity() - $this->eventRepository->countRegistrationsForEvent($event);
+        $isFull = $remainingSeats <= 0;
+
         $form = $this->createForm(RegistrationType::class, [
             'name' => '',
             'email' => '',
@@ -61,9 +66,15 @@ final class EventController extends AbstractController
             'method' => 'POST',
         ]);
 
-        return $this->render('event/show.html.twig', [
+        if ($isFull) {
+            $form->remove('submit');
+        }
+
+        return $this->render('event/detail.html.twig', [
             'event' => $event,
-            'registrationForm' => $form->createView(),
+            'form' => $form->createView(),
+            'remainingSeats' => max(0, $remainingSeats),
+            'isFull' => $isFull,
         ]);
     }
 
@@ -89,10 +100,7 @@ final class EventController extends AbstractController
         if (!$form->isSubmitted() || !$form->isValid()) {
             $this->addFlash('failure', 'Please fix the form errors and try again.');
 
-            return $this->render('event/show.html.twig', [
-                'event' => $event,
-                'registrationForm' => $form->createView(),
-            ]);
+            return $this->renderDetailPage($event, $form);
         }
 
         /** @var array{name: string, email: string} $data */
@@ -112,9 +120,23 @@ final class EventController extends AbstractController
             $form->addError(new FormError($violation->getMessage()));
         }
 
-        return $this->render('event/show.html.twig', [
+        return $this->renderDetailPage($event, $form);
+    }
+
+    private function renderDetailPage(Event $event, FormInterface $form): Response
+    {
+        $remainingSeats = $event->getCapacity() - $this->eventRepository->countRegistrationsForEvent($event);
+        $isFull = $remainingSeats <= 0;
+
+        if ($isFull && $form->has('submit')) {
+            $form->remove('submit');
+        }
+
+        return $this->render('event/detail.html.twig', [
             'event' => $event,
-            'registrationForm' => $form->createView(),
+            'form' => $form->createView(),
+            'remainingSeats' => max(0, $remainingSeats),
+            'isFull' => $isFull,
         ]);
     }
 }
