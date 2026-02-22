@@ -40,9 +40,9 @@ CSV
         self::assertSame(0, $result[EventImportService::RESULT_IMPORTED]);
         self::assertSame(0, $result[EventImportService::RESULT_UPDATED]);
         self::assertSame(0, $result[EventImportService::RESULT_SKIPPED]);
-        self::assertSame(1, $result['failed']);
+        self::assertSame(1, $result[EventImportService::RESULT_FAILED]);
         self::assertSame(0, $result['total_rows']);
-        self::assertStringContainsString('name,date,location,capacity', $result['errors'][0]['reason']);
+        self::assertStringContainsString('name,date,location,capacity', $result['errors'][0]['message']);
 
         @unlink($path);
     }
@@ -71,10 +71,41 @@ CSV
 
         self::assertSame(0, $result[EventImportService::RESULT_IMPORTED]);
         self::assertSame(0, $result[EventImportService::RESULT_UPDATED]);
-        self::assertSame(3, $result[EventImportService::RESULT_SKIPPED]);
-        self::assertSame(0, $result['failed']);
+        self::assertSame(0, $result[EventImportService::RESULT_SKIPPED]);
+        self::assertSame(3, $result[EventImportService::RESULT_FAILED]);
         self::assertSame(3, $result['total_rows']);
         self::assertCount(3, $result['errors']);
+
+        @unlink($path);
+    }
+
+
+    public function testImportSkipsBlankAndCommentRows(): void
+    {
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects(self::once())->method('persist');
+        $entityManager->expects(self::once())->method('flush');
+        $entityManager->expects(self::once())->method('getRepository')->with(Event::class)->willReturn($this->createRepositoryStub(static fn (): ?Event => null));
+
+        $validator = $this->createMock(ValidatorInterface::class);
+        $validator->expects(self::once())->method('validate')->willReturn(new ConstraintViolationList());
+
+        $service = new EventImportService($entityManager, $validator);
+
+        $path = $this->createCsvFile(<<<CSV
+name,date,location,capacity
+# Comment,ignored,ignored,ignored
+,, ,
+SymfonyCon,2031-09-15 10:00:00,Paris,100
+CSV
+        );
+
+        $result = $service->importFromCsv($path);
+
+        self::assertSame(1, $result[EventImportService::RESULT_IMPORTED]);
+        self::assertSame(0, $result[EventImportService::RESULT_UPDATED]);
+        self::assertSame(2, $result[EventImportService::RESULT_SKIPPED]);
+        self::assertSame(0, $result[EventImportService::RESULT_FAILED]);
 
         @unlink($path);
     }
@@ -102,8 +133,8 @@ CSV
 
         $result = $service->importFromCsv($path);
 
-        self::assertSame(1, $result[EventImportService::RESULT_SKIPPED]);
-        self::assertSame(0, $result['failed']);
+        self::assertSame(0, $result[EventImportService::RESULT_SKIPPED]);
+        self::assertSame(1, $result[EventImportService::RESULT_FAILED]);
 
         @unlink($path);
     }
@@ -157,7 +188,7 @@ CSV
         self::assertSame(0, $result[EventImportService::RESULT_IMPORTED]);
         self::assertSame(1, $result[EventImportService::RESULT_UPDATED]);
         self::assertSame(0, $result[EventImportService::RESULT_SKIPPED]);
-        self::assertSame(0, $result['failed']);
+        self::assertSame(0, $result[EventImportService::RESULT_FAILED]);
         self::assertSame(150, $existingEvent->getCapacity());
 
         @unlink($path);
@@ -185,8 +216,8 @@ CSV
 
         $result = $service->importFromCsv($path);
 
-        self::assertSame(1, $result['failed']);
-        self::assertStringContainsString('Unhandled error: boom', $result['errors'][0]['reason']);
+        self::assertSame(1, $result[EventImportService::RESULT_FAILED]);
+        self::assertStringContainsString('Unhandled error: boom', $result['errors'][0]['message']);
 
         @unlink($path);
     }

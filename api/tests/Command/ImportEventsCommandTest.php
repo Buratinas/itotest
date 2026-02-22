@@ -46,7 +46,8 @@ final class ImportEventsCommandTest extends KernelTestCase
  Name , DATE , Location , Capacity
 SymfonyCon,2031-09-15 10:00:00,Paris,100
 SymfonyCon,2031-09-15 10:00:00,Paris,150
-MissingCapacity,2031-10-10 09:00:00,Nice,
+# Comment row,ignored,ignored,ignored
+, , ,
 CSV
         );
 
@@ -59,7 +60,10 @@ CSV
         self::assertSame(Command::SUCCESS, $exitCode);
 
         $output = $commandTester->getDisplay();
-        self::assertStringContainsString('Import complete. Imported: 1, Updated: 1, Skipped: 1, Failed: 0', $output);
+        self::assertStringContainsString('Imported: 1', $output);
+        self::assertStringContainsString('Updated: 1', $output);
+        self::assertStringContainsString('Skipped: 2', $output);
+        self::assertStringContainsString('Failed: 0', $output);
 
         self::bootKernel();
         $eventRepository = self::getContainer()->get(EventRepository::class);
@@ -70,6 +74,33 @@ CSV
         self::assertSame(150, $event->getCapacity());
 
         self::ensureKernelShutdown();
+
+        @unlink($csvPath);
+    }
+
+
+    public function testFailsWhenRowsHaveValidationErrorsAndPrintsFailureSummary(): void
+    {
+        $csvPath = $this->createCsvFile(<<<CSV
+name,date,location,capacity
+InvalidDate,not-a-date,Paris,100
+InvalidCapacity,2031-09-15 10:00:00,Paris,zero
+CSV
+        );
+
+        $commandTester = $this->createCommandTester();
+
+        $exitCode = $commandTester->execute([
+            'path' => $csvPath,
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+
+        $output = $commandTester->getDisplay();
+        self::assertStringContainsString('Imported: 0', $output);
+        self::assertStringContainsString('Updated: 0', $output);
+        self::assertStringContainsString('Skipped: 0', $output);
+        self::assertStringContainsString('Failed: 2', $output);
 
         @unlink($csvPath);
     }
