@@ -20,6 +20,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     paginationItemsPerPage: 10
 )]
 #[ORM\Entity(repositoryClass: EventRepository::class)]
+#[ORM\Table(uniqueConstraints: [new ORM\UniqueConstraint(name: 'uniq_event_name_date_location', columns: ['name', 'date', 'location'])])]
 final class Event
 {
     #[ORM\Id]

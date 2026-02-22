@@ -45,7 +45,7 @@ final class ImportEventsCommandTest extends KernelTestCase
         $csvPath = $this->createCsvFile(<<<CSV
  Name , DATE , Location , Capacity
 SymfonyCon,2031-09-15 10:00:00,Paris,100
-SymfonyCon,2031-09-15 10:00:00,Lyon,150
+SymfonyCon,2031-09-15 10:00:00,Paris,150
 MissingCapacity,2031-10-10 09:00:00,Nice,
 CSV
         );
@@ -66,7 +66,7 @@ CSV
         $event = $eventRepository->findOneBy(['name' => 'SymfonyCon']);
 
         self::assertNotNull($event);
-        self::assertSame('Lyon', $event->getLocation());
+        self::assertSame('Paris', $event->getLocation());
         self::assertSame(150, $event->getCapacity());
 
         self::ensureKernelShutdown();
