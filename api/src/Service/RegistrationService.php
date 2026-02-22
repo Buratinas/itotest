@@ -7,7 +7,7 @@ namespace App\Service;
 use App\Entity\Event;
 use App\Entity\Registration;
 use App\Exception\EventCapacityReachedException;
-use App\Repository\EventRepository;
+use App\Repository\RegistrationRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -15,7 +15,7 @@ final readonly class RegistrationService
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private EventRepository $eventRepository,
+        private RegistrationRepository $registrationRepository,
     ) {
     }
 
@@ -38,7 +38,7 @@ final readonly class RegistrationService
                 throw new \LogicException('Event not found while processing registration.');
             }
 
-            $registrationCount = $this->eventRepository->countRegistrationsForEvent($lockedEvent);
+            $registrationCount = $this->registrationRepository->countForEvent($lockedEvent);
 
             if ($registrationCount >= $lockedEvent->getCapacity()) {
                 throw new EventCapacityReachedException();

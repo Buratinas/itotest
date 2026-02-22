@@ -49,14 +49,4 @@ final class EventRepository extends ServiceEntityRepository
         return $result;
     }
 
-    public function countRegistrationsForEvent(Event $event): int
-    {
-        return (int) $this->createQueryBuilder('event')
-            ->select('COUNT(registration.id)')
-            ->leftJoin('event.registrations', 'registration')
-            ->andWhere('event = :event')
-            ->setParameter('event', $event)
-            ->getQuery()
-            ->getSingleScalarResult();
-    }
 }

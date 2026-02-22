@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use App\Repository\RegistrationRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -14,7 +15,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     normalizationContext: ['groups' => ['registration:read']],
     denormalizationContext: ['groups' => ['registration:write']],
 )]
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: RegistrationRepository::class)]
 final class Registration
 {
     #[ORM\Id]
