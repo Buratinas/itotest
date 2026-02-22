@@ -129,6 +129,60 @@ The import natural key is `name + date + location`. Rows matching this key are u
 
 Use a path visible from inside the container (for example under `/app`).
 
+### CSV contract
+
+The importer requires these headers (case-insensitive, surrounding spaces ignored):
+
+- `name`
+- `date`
+- `location`
+- `capacity`
+
+Header validation requires this full set to be present. If the header row is missing or required headers are missing, the import fails immediately.
+
+### Field parsing and validation
+
+- `date` accepts only:
+  - `DATE_ATOM` (example: `2025-01-15T10:30:00+00:00`)
+  - `Y-m-d H:i:s` (example: `2025-01-15 10:30:00`, interpreted in UTC)
+  - `Y-m-d` (example: `2025-01-15`, interpreted in UTC)
+- `capacity` must be an integer string and must be strictly greater than `0`.
+  - Rejected examples: `0`, `-1`, `10.5`, `abc`.
+
+### Special row handling (`skipped`)
+
+Data rows are counted from the first row after headers.
+
+- Blank rows are skipped.
+- Comment rows are skipped when the first column (`name`) starts with `#`.
+
+Both kinds of rows increase `Total rows` (processed data-row count) and increase `Skipped`.
+
+### Sample output and counters
+
+The command prints row-level warnings (up to 5) and summary counters:
+
+```text
+ [WARNING] Row 4: Invalid date format. Accepted formats: DATE_ATOM, Y-m-d H:i:s, Y-m-d.
+ [WARNING] Row 8: Capacity must be an integer greater than 0.
+
+ Imported: 12
+ Updated: 3
+ Skipped: 2
+ Failed: 2
+```
+
+`Total rows` is tracked by the importer as the number of processed data rows (excluding the header row), and includes imported + updated + skipped + failed rows.
+
+Row-level error lines follow `Row <number>: <reason>` (for example missing required field, invalid date, invalid capacity, or entity validation failures).
+
+### Troubleshooting
+
+- **Missing headers / wrong header names**: Ensure the CSV contains `name,date,location,capacity` (any case, extra spaces allowed around names).
+- **Unreadable path**: Verify the file exists and is readable from the runtime context (inside Docker, pass a path visible inside the PHP container).
+- **Invalid date**: Use one of the accepted strict formats (`DATE_ATOM`, `Y-m-d H:i:s`, `Y-m-d`).
+- **Invalid capacity**: Use a positive integer greater than `0`.
+
 
 ## Code Style (`api/`)
 
