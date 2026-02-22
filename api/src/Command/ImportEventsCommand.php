@@ -36,62 +36,20 @@ final class ImportEventsCommand extends Command
             return Command::FAILURE;
         }
 
-        $file = new \SplFileObject($path, 'r');
-        $file->setCsvControl(',', '"', '');
-        $file->setFlags(\SplFileObject::READ_CSV | \SplFileObject::SKIP_EMPTY);
+        $result = $this->eventImportService->importFromCsv($path);
 
-        $header = $file->fgetcsv();
-        if (false === $header || [null] === $header) {
-            $io->error('CSV header row is missing.');
-
-            return Command::FAILURE;
-        }
-
-        $normalizedHeader = array_values(array_map(
-            static fn (mixed $column): string => strtolower(trim((string) $column)),
-            $header,
-        ));
-
-        if ([] === array_filter($normalizedHeader, static fn (string $column): bool => '' !== $column)) {
-            $io->error('CSV header row is invalid.');
-
-            return Command::FAILURE;
-        }
-
-        $counts = [
-            EventImportService::RESULT_IMPORTED => 0,
-            EventImportService::RESULT_UPDATED => 0,
-            EventImportService::RESULT_SKIPPED => 0,
-            'failed' => 0,
-        ];
-
-        foreach ($file as $row) {
-            if (! is_array($row) || [null] === $row) {
-                continue;
-            }
-
-            try {
-                $result = $this->eventImportService->processRow($normalizedHeader, $row);
-                if (! array_key_exists($result, $counts)) {
-                    $counts['failed']++;
-                    continue;
-                }
-
-                $counts[$result]++;
-            } catch (\Throwable $exception) {
-                $counts['failed']++;
-                $io->warning(sprintf('Failed to process row: %s', $exception->getMessage()));
-            }
+        foreach ($result['errors'] as $error) {
+            $io->warning(sprintf('Row %d: %s', $error['row'], $error['reason']));
         }
 
         $io->success(sprintf(
             'Import complete. Imported: %d, Updated: %d, Skipped: %d, Failed: %d',
-            $counts[EventImportService::RESULT_IMPORTED],
-            $counts[EventImportService::RESULT_UPDATED],
-            $counts[EventImportService::RESULT_SKIPPED],
-            $counts['failed'],
+            $result[EventImportService::RESULT_IMPORTED],
+            $result[EventImportService::RESULT_UPDATED],
+            $result[EventImportService::RESULT_SKIPPED],
+            $result['failed'],
         ));
 
-        return Command::SUCCESS;
+        return $result['failed'] > 0 ? Command::FAILURE : Command::SUCCESS;
     }
 }
