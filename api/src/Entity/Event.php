@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use App\Repository\EventRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -18,7 +19,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     paginationEnabled: true,
     paginationItemsPerPage: 10
 )]
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: EventRepository::class)]
 final class Event
 {
     #[ORM\Id]
