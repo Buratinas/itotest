@@ -152,6 +152,110 @@ final class EventsTest extends ApiTestCase
         );
     }
 
+    public function testAdminCannotCreateEventWithMalformedDateFormat(): void
+    {
+        $client = static::createClient();
+
+        $client->request('POST', '/api/events', [
+            'headers' => [
+                'Authorization' => $this->authenticateAsAdmin($client),
+            ],
+            'json' => [
+                'name' => 'Malformed date event',
+                'date' => 'not-an-iso-datetime',
+                'location' => 'Paris',
+                'capacity' => 100,
+            ],
+        ]);
+
+        $responseStatusCode = $client->getResponse()->getStatusCode();
+        self::assertContains($responseStatusCode, [400, 422]);
+
+        $this->assertMalformedInputErrorPayload(
+            $client->getResponse()->toArray(false),
+            'date',
+            ['date', 'datetime', 'format', 'parse', 'valid'],
+        );
+    }
+
+    public function testAdminCannotUpdateEventWithMalformedDateFormat(): void
+    {
+        $context = $this->testAdminCanCreateEvent();
+        $client = static::createClient();
+
+        $client->request('PATCH', sprintf('/api/events/%d', $context['eventId']), [
+            'headers' => [
+                'Authorization' => $context['authorizationHeader'],
+                'Content-Type' => 'application/merge-patch+json',
+            ],
+            'json' => [
+                'date' => 'not-an-iso-datetime',
+            ],
+        ]);
+
+        $responseStatusCode = $client->getResponse()->getStatusCode();
+        self::assertContains($responseStatusCode, [400, 422]);
+
+        $this->assertMalformedInputErrorPayload(
+            $client->getResponse()->toArray(false),
+            'date',
+            ['date', 'datetime', 'format', 'parse', 'valid'],
+        );
+    }
+
+    #[DataProvider('provideInvalidCapacityTypes')]
+    public function testAdminCannotCreateEventWithInvalidCapacityType(string|array $capacity): void
+    {
+        $client = static::createClient();
+
+        $client->request('POST', '/api/events', [
+            'headers' => [
+                'Authorization' => $this->authenticateAsAdmin($client),
+            ],
+            'json' => [
+                'name' => 'Invalid capacity event',
+                'date' => '2030-05-17T19:30:00+00:00',
+                'location' => 'Paris',
+                'capacity' => $capacity,
+            ],
+        ]);
+
+        $responseStatusCode = $client->getResponse()->getStatusCode();
+        self::assertContains($responseStatusCode, [400, 422]);
+
+        $this->assertMalformedInputErrorPayload(
+            $client->getResponse()->toArray(false),
+            'capacity',
+            ['capacity', 'integer', 'type', 'number', 'valid'],
+        );
+    }
+
+    #[DataProvider('provideInvalidCapacityTypes')]
+    public function testAdminCannotUpdateEventWithInvalidCapacityType(string|array $capacity): void
+    {
+        $context = $this->testAdminCanCreateEvent();
+        $client = static::createClient();
+
+        $client->request('PATCH', sprintf('/api/events/%d', $context['eventId']), [
+            'headers' => [
+                'Authorization' => $context['authorizationHeader'],
+                'Content-Type' => 'application/merge-patch+json',
+            ],
+            'json' => [
+                'capacity' => $capacity,
+            ],
+        ]);
+
+        $responseStatusCode = $client->getResponse()->getStatusCode();
+        self::assertContains($responseStatusCode, [400, 422]);
+
+        $this->assertMalformedInputErrorPayload(
+            $client->getResponse()->toArray(false),
+            'capacity',
+            ['capacity', 'integer', 'type', 'number', 'valid'],
+        );
+    }
+
     public static function provideInvalidEventPayloads(): iterable
     {
         $validPayload = [
@@ -207,6 +311,12 @@ final class EventsTest extends ApiTestCase
             ],
             'location',
         ];
+    }
+
+    public static function provideInvalidCapacityTypes(): iterable
+    {
+        yield 'capacity as string' => ['one hundred'];
+        yield 'capacity as object-like payload' => [['limit' => 100]];
     }
 
     public function testAdminCanCreateEvent(): array
@@ -531,5 +641,48 @@ final class EventsTest extends ApiTestCase
         self::assertIsString($payload['detail']);
         self::assertArrayHasKey('status', $payload);
         self::assertSame(404, $payload['status']);
+    }
+
+    private function assertMalformedInputErrorPayload(array $payload, string $property, array $expectedKeywords): void
+    {
+        $messages = [];
+
+        foreach (['detail', 'description', 'hydra:description', 'title'] as $key) {
+            if (isset($payload[$key]) && is_string($payload[$key])) {
+                $messages[] = $payload[$key];
+            }
+        }
+
+        if (isset($payload['violations']) && is_array($payload['violations'])) {
+            foreach ($payload['violations'] as $violation) {
+                if (!is_array($violation)) {
+                    continue;
+                }
+
+                if (isset($violation['propertyPath']) && is_string($violation['propertyPath'])) {
+                    $messages[] = $violation['propertyPath'];
+                }
+
+                if (isset($violation['message']) && is_string($violation['message'])) {
+                    $messages[] = $violation['message'];
+                }
+            }
+        }
+
+        $combined = mb_strtolower(implode(' ', $messages));
+
+        self::assertNotSame('', $combined);
+        self::assertStringContainsString(mb_strtolower($property), $combined);
+
+        $matchedKeyword = false;
+        foreach ($expectedKeywords as $expectedKeyword) {
+            if (str_contains($combined, mb_strtolower($expectedKeyword))) {
+                $matchedKeyword = true;
+
+                break;
+            }
+        }
+
+        self::assertTrue($matchedKeyword, 'Error payload should mention parsing/type/validation issue.');
     }
 }
