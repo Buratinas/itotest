@@ -1,0 +1,7 @@
+name,date,location,capacity
+Open Source Night,2025-11-05T19:00:00+00:00,Lyon,80
+
+#internal-note,2025-11-06T09:00:00+00:00,Ignore,10
+Bad Date Row,2025/11/05,Paris,50
+Bad Capacity Row,2025-11-07,Paris,0
+Missing Location,2025-11-08,,25
