@@ -477,7 +477,7 @@ final class EventsTest extends ApiTestCase
         ]);
 
         $responseStatusCode = $client->getResponse()->getStatusCode();
-        self::assertContains($responseStatusCode, [404, 405]);
+        self::assertSame(405, $responseStatusCode);
 
         $errorPayload = $client->getResponse()->toArray(false);
         self::assertArrayHasKey('title', $errorPayload);
