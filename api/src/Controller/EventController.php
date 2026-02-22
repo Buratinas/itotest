@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Form\RegistrationType;
 use App\Repository\EventRepository;
 use App\Service\EventRegistrationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -51,10 +53,17 @@ final class EventController extends AbstractController
             throw $this->createNotFoundException('Event not found.');
         }
 
+        $form = $this->createForm(RegistrationType::class, [
+            'name' => '',
+            'email' => '',
+        ], [
+            'action' => $this->generateUrl('event_register', ['id' => $id]),
+            'method' => 'POST',
+        ]);
+
         return $this->render('event/show.html.twig', [
             'event' => $event,
-            'errors' => [],
-            'formData' => ['name' => '', 'email' => ''],
+            'registrationForm' => $form->createView(),
         ]);
     }
 
@@ -67,10 +76,29 @@ final class EventController extends AbstractController
             throw $this->createNotFoundException('Event not found.');
         }
 
-        $name = trim((string) $request->request->get('name', ''));
-        $email = trim((string) $request->request->get('email', ''));
+        $form = $this->createForm(RegistrationType::class, [
+            'name' => '',
+            'email' => '',
+        ], [
+            'action' => $this->generateUrl('event_register', ['id' => $id]),
+            'method' => 'POST',
+        ]);
 
-        $violations = $this->eventRegistrationService->register($event, $name, $email);
+        $form->handleRequest($request);
+
+        if (!$form->isSubmitted() || !$form->isValid()) {
+            $this->addFlash('failure', 'Please fix the form errors and try again.');
+
+            return $this->render('event/show.html.twig', [
+                'event' => $event,
+                'registrationForm' => $form->createView(),
+            ]);
+        }
+
+        /** @var array{name: string, email: string} $data */
+        $data = $form->getData();
+
+        $violations = $this->eventRegistrationService->register($event, trim($data['name']), trim($data['email']));
 
         if (0 === count($violations)) {
             $this->addFlash('success', 'Registration submitted successfully.');
@@ -78,15 +106,15 @@ final class EventController extends AbstractController
             return $this->redirectToRoute('event_show', ['id' => $id]);
         }
 
-        $errors = [];
+        $this->addFlash('failure', 'Registration could not be submitted.');
+
         foreach ($violations as $violation) {
-            $errors[] = $violation->getMessage();
+            $form->addError(new FormError($violation->getMessage()));
         }
 
         return $this->render('event/show.html.twig', [
             'event' => $event,
-            'errors' => $errors,
-            'formData' => ['name' => $name, 'email' => $email],
+            'registrationForm' => $form->createView(),
         ]);
     }
 }
