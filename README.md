@@ -98,6 +98,21 @@ The import natural key is `name + date + location`. Rows matching this key are u
 
 Use a path visible from inside the container (for example under `/app`).
 
+
+## Code Style (`api/`)
+
+Run PER coding style checks from the `api/` project directory:
+
+```bash
+docker compose exec php sh -lc 'cd /app && composer lint:cs'
+```
+
+Auto-fix coding style issues:
+
+```bash
+docker compose exec php sh -lc 'cd /app && composer fix:cs'
+```
+
 ## Tests (`api/`)
 
 Test DB setup (clean + deterministic):
