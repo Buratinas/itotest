@@ -42,10 +42,11 @@ final class ImportEventsCommandTest extends KernelTestCase
 
     public function testMissingRequiredHeadersReturnsFailure(): void
     {
-        $csvPath = $this->createCsvFile(<<<CSV
+        $csvPath = $this->createCsvFile(
+            <<<CSV
 name,date,location
 SymfonyCon,2031-09-15 10:00:00,Paris
-CSV
+CSV,
         );
 
         $commandTester = $this->createCommandTester();
@@ -65,11 +66,12 @@ CSV
 
     public function testValidCsvCreatesNewEventsAndTracksImportedCount(): void
     {
-        $csvPath = $this->createCsvFile(<<<CSV
+        $csvPath = $this->createCsvFile(
+            <<<CSV
 name,date,location,capacity
 SymfonyCon,2031-09-15 10:00:00,Paris,100
 API Platform Live,2031-10-01 09:00:00,London,200
-CSV
+CSV,
         );
 
         $commandTester = $this->createCommandTester();
@@ -93,16 +95,18 @@ CSV
 
     public function testReImportSameNaturalKeyUpdatesExistingRowsWithoutDuplicates(): void
     {
-        $initialCsvPath = $this->createCsvFile(<<<CSV
+        $initialCsvPath = $this->createCsvFile(
+            <<<CSV
 name,date,location,capacity
 SymfonyCon,2031-09-15 10:00:00,Paris,100
-CSV
+CSV,
         );
 
-        $updatedCsvPath = $this->createCsvFile(<<<CSV
+        $updatedCsvPath = $this->createCsvFile(
+            <<<CSV
 name,date,location,capacity
 SymfonyCon,2031-09-15 10:00:00,Paris,150
-CSV
+CSV,
         );
 
         $commandTester = $this->createCommandTester();
@@ -128,12 +132,13 @@ CSV
 
     public function testMixedFileIncrementsFailedButContinuesProcessingValidRows(): void
     {
-        $csvPath = $this->createCsvFile(<<<CSV
+        $csvPath = $this->createCsvFile(
+            <<<CSV
 name,date,location,capacity
 SymfonyCon,2031-09-15 10:00:00,Paris,100
 Bad Date,not-a-date,Paris,100
 API Platform Live,2031-10-01 09:00:00,London,200
-CSV
+CSV,
         );
 
         $commandTester = $this->createCommandTester();
@@ -156,12 +161,13 @@ CSV
 
     public function testEmptyOrBlankRowsAreCountedAsSkipped(): void
     {
-        $csvPath = $this->createCsvFile(<<<CSV
+        $csvPath = $this->createCsvFile(
+            <<<CSV
 name,date,location,capacity
 SymfonyCon,2031-09-15 10:00:00,Paris,100
 ,,,
 , , ,
-CSV
+CSV,
         );
 
         $commandTester = $this->createCommandTester();

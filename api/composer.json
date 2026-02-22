@@ -82,6 +82,8 @@
             "cache:clear": "symfony-cmd",
             "assets:install %PUBLIC_DIR%": "symfony-cmd"
         },
+        "lint:cs": "vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --dry-run --diff --verbose",
+        "fix:cs": "vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --verbose",
         "post-install-cmd": [
             "@auto-scripts"
         ],

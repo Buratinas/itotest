@@ -26,8 +26,7 @@ final class EventController extends AbstractController
         private readonly EventRepository $eventRepository,
         private readonly RegistrationService $registrationService,
         private readonly RegistrationRepository $registrationRepository,
-    ) {
-    }
+    ) {}
 
     #[Route('', name: 'event_index', methods: ['GET'])]
     public function index(Request $request): Response

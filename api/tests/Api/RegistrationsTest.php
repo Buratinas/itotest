@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\Depends;
 
 final class RegistrationsTest extends ApiTestCase
 {
-    protected static bool|null $alwaysBootKernel = true;
+    protected static ?bool $alwaysBootKernel = true;
 
     public function testAdminCanCreateRegistration(): array
     {

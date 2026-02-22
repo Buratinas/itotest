@@ -29,10 +29,11 @@ final class EventImportServiceTest extends TestCase
 
         $service = new EventImportService($entityManager, $validator);
 
-        $path = $this->createCsvFile(<<<CSV
+        $path = $this->createCsvFile(
+            <<<CSV
 name,date,location
 SymfonyCon,2031-09-15 10:00:00,Paris
-CSV
+CSV,
         );
 
         $result = $service->importFromCsv($path);
@@ -59,12 +60,13 @@ CSV
 
         $service = new EventImportService($entityManager, $validator);
 
-        $path = $this->createCsvFile(<<<CSV
+        $path = $this->createCsvFile(
+            <<<CSV
 name,date,location,capacity
 InvalidDate,not-a-date,Paris,100
 InvalidCapacity,2031-09-15 10:00:00,Paris,zero
 MissingLocation,2031-09-15 10:00:00,,100
-CSV
+CSV,
         );
 
         $result = $service->importFromCsv($path);
@@ -85,19 +87,20 @@ CSV
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects(self::once())->method('persist');
         $entityManager->expects(self::once())->method('flush');
-        $entityManager->expects(self::once())->method('getRepository')->with(Event::class)->willReturn($this->createRepositoryStub(static fn (): ?Event => null));
+        $entityManager->expects(self::once())->method('getRepository')->with(Event::class)->willReturn($this->createRepositoryStub(static fn(): ?Event => null));
 
         $validator = $this->createMock(ValidatorInterface::class);
         $validator->expects(self::once())->method('validate')->willReturn(new ConstraintViolationList());
 
         $service = new EventImportService($entityManager, $validator);
 
-        $path = $this->createCsvFile(<<<CSV
+        $path = $this->createCsvFile(
+            <<<CSV
 name,date,location,capacity
 # Comment,ignored,ignored,ignored
 ,, ,
 SymfonyCon,2031-09-15 10:00:00,Paris,100
-CSV
+CSV,
         );
 
         $result = $service->importFromCsv($path);
@@ -116,7 +119,7 @@ CSV
         $entityManager->expects(self::once())->method('persist');
         $entityManager->expects(self::once())->method('detach');
         $entityManager->expects(self::never())->method('flush');
-        $entityManager->expects(self::once())->method('getRepository')->with(Event::class)->willReturn($this->createRepositoryStub(static fn (): ?Event => null));
+        $entityManager->expects(self::once())->method('getRepository')->with(Event::class)->willReturn($this->createRepositoryStub(static fn(): ?Event => null));
 
         $validator = $this->createMock(ValidatorInterface::class);
         $validator->expects(self::once())->method('validate')->willReturn(new ConstraintViolationList([
@@ -125,10 +128,11 @@ CSV
 
         $service = new EventImportService($entityManager, $validator);
 
-        $path = $this->createCsvFile(<<<CSV
+        $path = $this->createCsvFile(
+            <<<CSV
 name,date,location,capacity
 SymfonyCon,2031-09-15 10:00:00,Paris,100
-CSV
+CSV,
         );
 
         $result = $service->importFromCsv($path);
@@ -177,10 +181,11 @@ CSV
 
         $service = new EventImportService($entityManager, $validator);
 
-        $path = $this->createCsvFile(<<<CSV
+        $path = $this->createCsvFile(
+            <<<CSV
 name,date,location,capacity
 SymfonyCon,2031-09-15 10:00:00,Paris,150
-CSV
+CSV,
         );
 
         $result = $service->importFromCsv($path);
@@ -208,10 +213,11 @@ CSV
 
         $service = new EventImportService($entityManager, $validator);
 
-        $path = $this->createCsvFile(<<<CSV
+        $path = $this->createCsvFile(
+            <<<CSV
 name,date,location,capacity
 SymfonyCon,2031-09-15 10:00:00,Paris,100
-CSV
+CSV,
         );
 
         $result = $service->importFromCsv($path);
@@ -225,9 +231,7 @@ CSV
     private function createRepositoryStub(callable $finder): EntityRepository
     {
         return new class ($finder) extends EntityRepository {
-            public function __construct(private $finder)
-            {
-            }
+            public function __construct(private $finder) {}
 
             public function findOneByNameDateLocation(string $name, \DateTimeImmutable $date, string $location): ?Event
             {
@@ -238,7 +242,7 @@ CSV
 
     private function createUniqueConstraintViolationException(): UniqueConstraintViolationException
     {
-        $driverException = new class () extends \RuntimeException implements DriverException {
+        $driverException = new class extends \RuntimeException implements DriverException {
             public function getSQLState(): ?string
             {
                 return '23000';

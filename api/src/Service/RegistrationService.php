@@ -16,8 +16,7 @@ final readonly class RegistrationService
     public function __construct(
         private EntityManagerInterface $entityManager,
         private RegistrationRepository $registrationRepository,
-    ) {
-    }
+    ) {}
 
     /**
      * Uses a transaction and pessimistic lock to prevent overselling seats when multiple
