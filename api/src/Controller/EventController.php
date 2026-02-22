@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\Event;
+use App\Exception\EventCapacityReachedException;
 use App\Form\RegistrationType;
 use App\Repository\EventRepository;
-use App\Service\EventRegistrationService;
+use App\Service\RegistrationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,7 +23,7 @@ final class EventController extends AbstractController
 
     public function __construct(
         private readonly EventRepository $eventRepository,
-        private readonly EventRegistrationService $eventRegistrationService,
+        private readonly RegistrationService $registrationService,
     ) {
     }
 
@@ -106,21 +106,17 @@ final class EventController extends AbstractController
         /** @var array{name: string, email: string} $data */
         $data = $form->getData();
 
-        $violations = $this->eventRegistrationService->register($event, trim($data['name']), trim($data['email']));
+        try {
+            $this->registrationService->register($event, trim($data['name']), trim($data['email']));
+        } catch (EventCapacityReachedException) {
+            $this->addFlash('failure', 'Sorry, this event is already full.');
 
-        if (0 === count($violations)) {
-            $this->addFlash('success', 'Registration submitted successfully.');
-
-            return $this->redirectToRoute('event_show', ['id' => $id]);
+            return $this->renderDetailPage($event, $form);
         }
 
-        $this->addFlash('failure', 'Registration could not be submitted.');
+        $this->addFlash('success', 'Registration submitted successfully.');
 
-        foreach ($violations as $violation) {
-            $form->addError(new FormError($violation->getMessage()));
-        }
-
-        return $this->renderDetailPage($event, $form);
+        return $this->redirectToRoute('event_show', ['id' => $id]);
     }
 
     private function renderDetailPage(Event $event, FormInterface $form): Response
