@@ -6,6 +6,8 @@ namespace App\Tests\Service;
 
 use App\Entity\Event;
 use App\Service\EventImportService;
+use Doctrine\DBAL\Driver\Exception as DriverException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
@@ -106,6 +108,61 @@ CSV
         @unlink($path);
     }
 
+    public function testImportRecoversFromUniqueConstraintViolationByRefetchingEvent(): void
+    {
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects(self::once())->method('persist');
+        $entityManager->expects(self::once())->method('detach');
+        $entityManager->expects(self::exactly(2))->method('flush')
+            ->willReturnCallback(function (): void {
+                static $callCount = 0;
+                $callCount++;
+
+                if (1 === $callCount) {
+                    throw $this->createUniqueConstraintViolationException();
+                }
+            });
+
+        $existingEvent = (new Event())
+            ->setName('SymfonyCon')
+            ->setDate(new \DateTimeImmutable('2031-09-15 10:00:00'))
+            ->setLocation('Paris')
+            ->setCapacity(100);
+
+        $entityManager->expects(self::exactly(2))
+            ->method('getRepository')
+            ->with(Event::class)
+            ->willReturn($this->createRepositoryStub(static function () use (&$existingEvent): ?Event {
+                static $callCount = 0;
+                $callCount++;
+
+                return 1 === $callCount ? null : $existingEvent;
+            }));
+
+        $validator = $this->createMock(ValidatorInterface::class);
+        $validator->expects(self::once())
+            ->method('validate')
+            ->willReturn(new ConstraintViolationList());
+
+        $service = new EventImportService($entityManager, $validator);
+
+        $path = $this->createCsvFile(<<<CSV
+name,date,location,capacity
+SymfonyCon,2031-09-15 10:00:00,Paris,150
+CSV
+        );
+
+        $result = $service->importFromCsv($path);
+
+        self::assertSame(0, $result[EventImportService::RESULT_IMPORTED]);
+        self::assertSame(1, $result[EventImportService::RESULT_UPDATED]);
+        self::assertSame(0, $result[EventImportService::RESULT_SKIPPED]);
+        self::assertSame(0, $result['failed']);
+        self::assertSame(150, $existingEvent->getCapacity());
+
+        @unlink($path);
+    }
+
     public function testImportMarksRowAsFailedWhenUnexpectedExceptionOccurs(): void
     {
         $entityManager = $this->createMock(EntityManagerInterface::class);
@@ -146,6 +203,18 @@ CSV
                 return ($this->finder)($name, $date, $location);
             }
         };
+    }
+
+    private function createUniqueConstraintViolationException(): UniqueConstraintViolationException
+    {
+        $driverException = new class () extends \RuntimeException implements DriverException {
+            public function getSQLState(): ?string
+            {
+                return '23000';
+            }
+        };
+
+        return new UniqueConstraintViolationException($driverException, null);
     }
 
     private function createCsvFile(string $content): string
