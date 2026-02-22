@@ -70,6 +70,72 @@ final class EventsTest extends ApiTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    #[DataProvider('provideUnauthorizedEventRequestCases')]
+    public function testProtectedEventEndpointsRejectUnauthorizedRequests(
+        string $method,
+        string $uri,
+        array $headers,
+        ?array $json = null,
+    ): void {
+        $client = static::createClient();
+
+        $requestOptions = [];
+        if ([] !== $headers) {
+            $requestOptions['headers'] = $headers;
+        }
+
+        if (null !== $json) {
+            $requestOptions['json'] = $json;
+        }
+
+        $client->request($method, $uri, $requestOptions);
+
+        $this->assertResponseStatusCodeSame(401);
+        $this->assertUnauthorizedErrorPayload($client->getResponse()->toArray(false));
+    }
+
+    public static function provideUnauthorizedEventRequestCases(): iterable
+    {
+        $mutationPayload = [
+            'name' => 'Unauthorized mutation',
+            'date' => '2032-05-17T19:30:00+00:00',
+            'location' => 'Paris',
+            'capacity' => 100,
+        ];
+
+        $endpointCases = [
+            ['GET', '/api/events', null],
+            ['POST', '/api/events', $mutationPayload],
+            ['PATCH', sprintf('/api/events/%d', self::NON_EXISTING_EVENT_ID), ['name' => 'Updated']],
+            ['DELETE', sprintf('/api/events/%d', self::NON_EXISTING_EVENT_ID), null],
+        ];
+
+        $authorizationHeaders = [
+            'no authorization header' => [],
+            'malformed bearer token' => ['Authorization' => 'Bearer not-a-jwt-token'],
+            'invalid bearer token' => [
+                'Authorization' => 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MX0.invalid-signature',
+            ],
+        ];
+
+        foreach ($endpointCases as [$method, $uri, $payload]) {
+            foreach ($authorizationHeaders as $authCase => $headers) {
+                $requestHeaders = $headers;
+
+                if ('PATCH' === $method) {
+                    $requestHeaders['Content-Type'] = 'application/merge-patch+json';
+                }
+
+                yield sprintf('%s on %s (%s)', $method, $uri, $authCase) => [
+                    $method,
+                    $uri,
+                    $requestHeaders,
+                    $payload,
+                ];
+            }
+        }
+    }
+
     #[DataProvider('provideInvalidEventPayloads')]
     public function testAdminCannotCreateEventWithSingleInvalidField(array $payload, string $expectedPropertyPath): void
     {
@@ -684,5 +750,18 @@ final class EventsTest extends ApiTestCase
         }
 
         self::assertTrue($matchedKeyword, 'Error payload should mention parsing/type/validation issue.');
+    }
+
+    private function assertUnauthorizedErrorPayload(array $payload): void
+    {
+        if (isset($payload['status'])) {
+            self::assertSame(401, $payload['status']);
+        }
+
+        $encodedPayload = mb_strtolower((string) json_encode($payload, JSON_THROW_ON_ERROR));
+
+        foreach (['exception', 'trace', 'stack', 'file', 'line', 'fatal error'] as $internalDetailKeyword) {
+            self::assertStringNotContainsString($internalDetailKeyword, $encodedPayload);
+        }
     }
 }
