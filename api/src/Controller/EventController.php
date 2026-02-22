@@ -15,6 +15,8 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/events')]
 final class EventController extends AbstractController
 {
+    private const EVENTS_PER_PAGE = 20;
+
     public function __construct(
         private readonly EventRepository $eventRepository,
         private readonly EventRegistrationService $eventRegistrationService,
@@ -22,10 +24,21 @@ final class EventController extends AbstractController
     }
 
     #[Route('', name: 'event_index', methods: ['GET'])]
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $page = max(1, $request->query->getInt('page', 1));
+        $events = $this->eventRepository->findOrderedByDatePage($page, self::EVENTS_PER_PAGE);
+        $hasNextPage = count($events) > self::EVENTS_PER_PAGE;
+
+        if ($hasNextPage) {
+            array_pop($events);
+        }
+
         return $this->render('event/index.html.twig', [
-            'events' => $this->eventRepository->findAllOrderedByDate(),
+            'events' => $events,
+            'currentPage' => $page,
+            'hasPreviousPage' => $page > 1,
+            'hasNextPage' => $hasNextPage,
         ]);
     }
 

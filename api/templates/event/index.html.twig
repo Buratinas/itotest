@@ -16,5 +16,17 @@
                 </li>
             {% endfor %}
         </ul>
+
+        <nav aria-label="Event pagination">
+            {% if hasPreviousPage %}
+                <a href="{{ path('event_index', {page: currentPage - 1}) }}">Previous</a>
+            {% endif %}
+
+            <span>Page {{ currentPage }}</span>
+
+            {% if hasNextPage %}
+                <a href="{{ path('event_index', {page: currentPage + 1}) }}">Next</a>
+            {% endif %}
+        </nav>
     {% endif %}
 {% endblock %}

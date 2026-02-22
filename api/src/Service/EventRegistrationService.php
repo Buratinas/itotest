@@ -6,7 +6,10 @@ namespace App\Service;
 
 use App\Entity\Event;
 use App\Entity\Registration;
+use App\Repository\EventRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Validator\ConstraintViolation;
+use Symfony\Component\Validator\ConstraintViolationList;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
@@ -15,6 +18,7 @@ final readonly class EventRegistrationService
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ValidatorInterface $validator,
+        private EventRepository $eventRepository,
     ) {
     }
 
@@ -28,6 +32,20 @@ final readonly class EventRegistrationService
         $violations = $this->validator->validate($registration);
         if (0 !== count($violations)) {
             return $violations;
+        }
+
+        $registrationCount = $this->eventRepository->countRegistrationsForEvent($event);
+        if ($registrationCount >= $event->getCapacity()) {
+            return new ConstraintViolationList([
+                new ConstraintViolation(
+                    'This event is already full.',
+                    null,
+                    [],
+                    $registration,
+                    'event',
+                    $event,
+                ),
+            ]);
         }
 
         $this->entityManager->persist($registration);
