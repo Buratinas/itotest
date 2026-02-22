@@ -25,8 +25,8 @@ final class EventRepository extends ServiceEntityRepository
     {
         $offset = ($page - 1) * $perPage;
 
-        /** @var list<array{event: Event, registrationCount: string}> $result */
-        $result = $this->createQueryBuilder('event')
+        /** @var list<array{0: Event, registrationCount: string}> $rows */
+        $rows = $this->createQueryBuilder('event')
             ->select('event', 'COUNT(registration.id) AS registrationCount')
             ->leftJoin('event.registrations', 'registration')
             ->andWhere('event.date >= :now')
@@ -37,6 +37,14 @@ final class EventRepository extends ServiceEntityRepository
             ->setMaxResults($perPage + 1)
             ->getQuery()
             ->getResult();
+
+        $result = [];
+        foreach ($rows as $row) {
+            $result[] = [
+                'event' => $row[0],
+                'registrationCount' => $row['registrationCount'],
+            ];
+        }
 
         return $result;
     }
