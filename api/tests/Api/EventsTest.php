@@ -101,6 +101,54 @@ final class EventsTest extends ApiTestCase
         self::assertContains($expectedPropertyPath, $violatedPropertyPaths);
     }
 
+    public function testAdminCannotCreateEventWithMultipleInvalidFields(): void
+    {
+        $client = static::createClient();
+
+        $loginResponse = $client->request('POST', '/api/login_check', [
+            'json' => [
+                'username' => 'admin',
+                'password' => 'admin-change-me',
+            ],
+        ]);
+
+        $tokenPayload = $loginResponse->toArray();
+        self::assertArrayHasKey('token', $tokenPayload);
+        self::assertIsString($tokenPayload['token']);
+
+        $invalidPayload = [
+            'name' => '',
+            'location' => '',
+            'capacity' => 0,
+        ];
+
+        $createResponse = $client->request('POST', '/api/events', [
+            'headers' => [
+                'Authorization' => sprintf('Bearer %s', $tokenPayload['token']),
+            ],
+            'json' => $invalidPayload,
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+
+        $responsePayload = $createResponse->toArray(false);
+        self::assertArrayHasKey('violations', $responsePayload);
+        self::assertIsArray($responsePayload['violations']);
+        self::assertNotEmpty($responsePayload['violations']);
+
+        $violatedPropertyPaths = array_column($responsePayload['violations'], 'propertyPath');
+        $expectedViolatedProperties = ['name', 'date', 'location', 'capacity'];
+
+        foreach ($expectedViolatedProperties as $expectedViolatedProperty) {
+            self::assertContains($expectedViolatedProperty, $violatedPropertyPaths);
+        }
+
+        self::assertGreaterThanOrEqual(
+            count($expectedViolatedProperties),
+            count($responsePayload['violations']),
+        );
+    }
+
     public static function provideInvalidEventPayloads(): iterable
     {
         $validPayload = [
