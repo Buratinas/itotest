@@ -37,6 +37,7 @@ final class ImportEventsCommand extends Command
         }
 
         $file = new \SplFileObject($path, 'r');
+        $file->setCsvControl(',', '"', '');
         $file->setFlags(\SplFileObject::READ_CSV | \SplFileObject::SKIP_EMPTY);
 
         $header = $file->fgetcsv();
