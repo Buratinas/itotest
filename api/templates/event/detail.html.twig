@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ event.name }}{% endblock %}
+
+{% block body %}
+    <h1>{{ event.name }}</h1>
+
+    {% for message in app.flashes('success') %}
+        <p>{{ message }}</p>
+    {% endfor %}
+
+    {% for message in app.flashes('failure') %}
+        <p>{{ message }}</p>
+    {% endfor %}
+
+    <p>Date: {{ event.date|date('Y-m-d H:i') }}</p>
+    <p>Location: {{ event.location }}</p>
+    <p>Capacity: {{ event.capacity }}</p>
+    <p>Remaining seats: {{ remainingSeats }}</p>
+
+    {% if isFull %}
+        <p>Capacity reached</p>
+    {% endif %}
+
+    <h2>Register</h2>
+    {{ form_start(form) }}
+        {{ form_errors(form) }}
+        {{ form_widget(form) }}
+    {{ form_end(form) }}
+
+    <p><a href="{{ path('event_index') }}">Back to events</a></p>
+{% endblock %}

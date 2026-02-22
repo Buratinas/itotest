@@ -18,17 +18,27 @@ final class EventRepository extends ServiceEntityRepository
         parent::__construct($registry, Event::class);
     }
 
-    /** @return list<Event> */
-    public function findOrderedByDatePage(int $page, int $perPage): array
+    /**
+     * @return list<array{event: Event, registrationCount: string}>
+     */
+    public function findUpcomingWithRegistrationCountPage(int $page, int $perPage): array
     {
         $offset = ($page - 1) * $perPage;
 
-        return $this->createQueryBuilder('event')
+        /** @var list<array{event: Event, registrationCount: string}> $result */
+        $result = $this->createQueryBuilder('event')
+            ->select('event', 'COUNT(registration.id) AS registrationCount')
+            ->leftJoin('event.registrations', 'registration')
+            ->andWhere('event.date >= :now')
+            ->setParameter('now', new \DateTimeImmutable())
+            ->groupBy('event.id')
             ->orderBy('event.date', 'ASC')
             ->setFirstResult($offset)
             ->setMaxResults($perPage + 1)
             ->getQuery()
             ->getResult();
+
+        return $result;
     }
 
     public function countRegistrationsForEvent(Event $event): int

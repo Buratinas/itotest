@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Upcoming events{% endblock %}
+
+{% block body %}
+    <h1>Upcoming events</h1>
+
+    {% if events is empty %}
+        <p>No upcoming events available.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Date</th>
+                    <th>Location</th>
+                    <th>Capacity</th>
+                    <th>Remaining seats</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for eventData in events %}
+                    {% set event = eventData.event %}
+                    {% set remainingSeats = max(0, event.capacity - eventData.registrationCount) %}
+                    <tr>
+                        <td><a href="{{ path('event_show', {id: event.id}) }}">{{ event.name }}</a></td>
+                        <td>{{ event.date|date('Y-m-d H:i') }}</td>
+                        <td>{{ event.location }}</td>
+                        <td>{{ event.capacity }}</td>
+                        <td>{{ remainingSeats }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <nav aria-label="Event pagination">
+            {% if hasPreviousPage %}
+                <a href="{{ path('event_index', {page: currentPage - 1}) }}">Previous</a>
+            {% endif %}
+
+            <span>Page {{ currentPage }}</span>
+
+            {% if hasNextPage %}
+                <a href="{{ path('event_index', {page: currentPage + 1}) }}">Next</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}
