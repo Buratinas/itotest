@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\Event;
-use App\Repository\EventRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
@@ -27,7 +26,6 @@ final readonly class EventImportService
 
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private EventRepository $eventRepository,
         private ValidatorInterface $validator,
     ) {
     }
@@ -155,7 +153,7 @@ final readonly class EventImportService
         $name = (string) $payload['name'];
         $location = (string) $payload['location'];
 
-        $event = $this->eventRepository->findOneBy([
+        $event = $this->entityManager->getRepository(Event::class)->findOneBy([
             'name' => $name,
             'date' => $eventDate,
         ]);
