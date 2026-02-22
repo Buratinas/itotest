@@ -13,7 +13,7 @@ final class EventsTest extends ApiTestCase
 {
     private const int NON_EXISTING_EVENT_ID = 999999999;
 
-    protected static bool|null $alwaysBootKernel = true;
+    protected static ?bool $alwaysBootKernel = true;
 
     public function testEventsEndpointRequiresAuthentication(): void
     {
@@ -589,17 +589,17 @@ final class EventsTest extends ApiTestCase
         $this->assertResponseIsSuccessful();
         $pageTwoPayload = $pageTwoResponse->toArray(false);
         self::assertArrayHasKey('member', $pageTwoPayload);
-//        self::assertCount($totalEventsToCreate - 10, $pageTwoPayload['member']);
+        //        self::assertCount($totalEventsToCreate - 10, $pageTwoPayload['member']);
         self::assertArrayHasKey('view', $pageTwoPayload);
         self::assertIsArray($pageTwoPayload['view']);
         self::assertArrayHasKey('last', $pageTwoPayload['view']);
 
         $pageOneIds = array_map(
-            static fn (array $event): int => $event['id'],
+            static fn(array $event): int => $event['id'],
             $pageOnePayload['member'],
         );
         $pageTwoIds = array_map(
-            static fn (array $event): int => $event['id'],
+            static fn(array $event): int => $event['id'],
             $pageTwoPayload['member'],
         );
 

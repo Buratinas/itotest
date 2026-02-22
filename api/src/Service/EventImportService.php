@@ -29,8 +29,7 @@ final readonly class EventImportService
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ValidatorInterface $validator,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array{
@@ -278,7 +277,7 @@ final readonly class EventImportService
     private function normalizeHeaders(array $header): array
     {
         return array_values(array_map(
-            static fn (mixed $column): string => strtolower(trim((string) $column)),
+            static fn(mixed $column): string => strtolower(trim((string) $column)),
             $header,
         ));
     }
