@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Events{% endblock %}
+
+{% block body %}
+    <h1>Events</h1>
+
+    {% if events is empty %}
+        <p>No events available yet.</p>
+    {% else %}
+        <ul>
+            {% for event in events %}
+                <li>
+                    <a href="{{ path('event_show', {id: event.id}) }}">{{ event.name }}</a>
+                    — {{ event.date|date('Y-m-d H:i') }} at {{ event.location }}
+                </li>
+            {% endfor %}
+        </ul>
+
+        <nav aria-label="Event pagination">
+            {% if hasPreviousPage %}
+                <a href="{{ path('event_index', {page: currentPage - 1}) }}">Previous</a>
+            {% endif %}
+
+            <span>Page {{ currentPage }}</span>
+
+            {% if hasNextPage %}
+                <a href="{{ path('event_index', {page: currentPage + 1}) }}">Next</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}
