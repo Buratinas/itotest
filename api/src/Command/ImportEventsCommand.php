@@ -38,18 +38,34 @@ final class ImportEventsCommand extends Command
 
         $result = $this->eventImportService->importFromCsv($path);
 
-        foreach ($result['errors'] as $error) {
-            $io->warning(sprintf('Row %d: %s', $error['row'], $error['reason']));
+        $maxFailureDetails = 5;
+        $failureDetails = array_slice($result['errors'], 0, $maxFailureDetails);
+
+        foreach ($failureDetails as $error) {
+            $io->warning(sprintf('Row %d: %s', $error['row'], $error['message']));
         }
 
-        $io->success(sprintf(
-            'Import complete. Imported: %d, Updated: %d, Skipped: %d, Failed: %d',
-            $result[EventImportService::RESULT_IMPORTED],
-            $result[EventImportService::RESULT_UPDATED],
-            $result[EventImportService::RESULT_SKIPPED],
-            $result['failed'],
-        ));
+        if (count($result['errors']) > $maxFailureDetails) {
+            $io->note(sprintf(
+                'Showing first %d failures of %d total. Check application logs for full details.',
+                $maxFailureDetails,
+                count($result['errors']),
+            ));
+        }
 
-        return $result['failed'] > 0 ? Command::FAILURE : Command::SUCCESS;
+        $io->writeln(sprintf('Imported: %d', $result[EventImportService::RESULT_IMPORTED]));
+        $io->writeln(sprintf('Updated: %d', $result[EventImportService::RESULT_UPDATED]));
+        $io->writeln(sprintf('Skipped: %d', $result[EventImportService::RESULT_SKIPPED]));
+        $io->writeln(sprintf('Failed: %d', $result[EventImportService::RESULT_FAILED]));
+
+        if ($result[EventImportService::RESULT_FAILED] > 0) {
+            $io->error('Import completed with failures.');
+
+            return Command::FAILURE;
+        }
+
+        $io->success('Import completed successfully.');
+
+        return Command::SUCCESS;
     }
 }
